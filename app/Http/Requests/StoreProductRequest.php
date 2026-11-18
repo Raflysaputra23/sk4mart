@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreProductRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()?->isAdmin() ?? false;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $trimmed = [];
+
+        foreach (['code', 'name', 'unit'] as $field) {
+            if ($this->has($field) && is_string($this->input($field))) {
+                $trimmed[$field] = trim($this->input($field));
+            }
+        }
+
+        if ($trimmed !== []) {
+            $this->merge($trimmed);
+        }
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    public function rules(): array
+    {
+        return $this->buildProductRules(null, true);
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    protected function buildProductRules(?int $ignoreProductId, bool $requireInventoryFields): array
+    {
+        $uniqueCodeRule = Rule::unique('products', 'code');
+        if ($ignoreProductId !== null) {
+            $uniqueCodeRule->ignore($ignoreProductId);
+        }
+
+        $inventoryPresence = $requireInventoryFields ? ['required'] : ['sometimes', 'required'];
+
+        return [
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'code' => ['required', 'string', 'max:30', $uniqueCodeRule],
+            'name' => ['required', 'string', 'max:150'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'purchase_price' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+            'selling_price' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+            'stock' => array_merge($inventoryPresence, ['integer', 'min:0']),
+            'min_stock' => array_merge($inventoryPresence, ['integer', 'min:0']),
+            'unit' => ['required', 'string', 'max:20'],
+            'is_active' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'category_id.required' => 'Kategori produk wajib dipilih.',
+            'category_id.exists' => 'Kategori produk yang dipilih tidak ditemukan.',
+            'code.required' => 'Kode produk wajib diisi.',
+            'code.max' => 'Kode produk maksimal 30 karakter.',
+            'code.unique' => 'Kode produk sudah digunakan oleh produk lain.',
+            'name.required' => 'Nama produk wajib diisi.',
+            'name.max' => 'Nama produk maksimal 150 karakter.',
+            'image.image' => 'File yang diunggah harus berupa gambar.',
+            'image.mimes' => 'Format gambar harus JPG, JPEG, PNG, atau WEBP.',
+            'image.max' => 'Ukuran gambar maksimal 2 MB.',
+            'purchase_price.required' => 'Harga beli wajib diisi.',
+            'purchase_price.numeric' => 'Harga beli harus berupa angka.',
+            'purchase_price.min' => 'Harga beli tidak boleh bernilai negatif.',
+            'selling_price.required' => 'Harga jual wajib diisi.',
+            'selling_price.numeric' => 'Harga jual harus berupa angka.',
+            'selling_price.min' => 'Harga jual tidak boleh bernilai negatif.',
+            'stock.required' => 'Stok wajib diisi.',
+            'stock.integer' => 'Stok harus berupa bilangan bulat.',
+            'stock.min' => 'Stok tidak boleh bernilai negatif.',
+            'min_stock.required' => 'Stok minimum wajib diisi.',
+            'min_stock.integer' => 'Stok minimum harus berupa bilangan bulat.',
+            'min_stock.min' => 'Stok minimum tidak boleh bernilai negatif.',
+            'unit.required' => 'Satuan produk wajib diisi.',
+            'unit.max' => 'Satuan produk maksimal 20 karakter.',
+        ];
+    }
+}
