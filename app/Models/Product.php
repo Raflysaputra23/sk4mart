@@ -65,7 +65,30 @@ class Product extends Model
 
     public function hasHistory(): bool
     {
-        return $this->saleItems()->exists() || $this->stockMovements()->exists();
+        $hasSaleItems = array_key_exists('sale_items_exists', $this->attributes)
+            ? self::toBoolean($this->attributes['sale_items_exists'])
+            : $this->saleItems()->exists();
+
+        if ($hasSaleItems) {
+            return true;
+        }
+
+        return array_key_exists('stock_movements_exists', $this->attributes)
+            ? self::toBoolean($this->attributes['stock_movements_exists'])
+            : $this->stockMovements()->exists();
+    }
+
+    private static function toBoolean(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        if (is_string($value)) {
+            return in_array(strtolower($value), ['1', 'true', 't', 'yes', 'on'], true);
+        }
+
+        return (bool) $value;
     }
 
     public function isLowStock(): bool

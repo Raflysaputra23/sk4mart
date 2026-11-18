@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\ProductService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -577,5 +578,132 @@ class CatalogAndProductTest extends TestCase
             'name' => 'Roti Bakar Keju Spesial',
             'stock' => 10,
         ]);
+    }
+
+    public function test_products_index_avoids_n_plus_one_history_queries_and_uses_with_exists_attributes(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $kasir = User::factory()->create(['role' => 'kasir']);
+        $category = Category::create(['name' => 'Uji Kueri']);
+
+        $products = [];
+        for ($i = 1; $i <= 12; $i++) {
+            $products[$i] = Product::create([
+                'category_id' => $category->id,
+                'code' => sprintf('QRY-%03d', $i),
+                'name' => "Produk Kueri {$i}",
+                'purchase_price' => 1000,
+                'selling_price' => 2000,
+                'stock' => 10,
+                'min_stock' => 2,
+                'unit' => 'pcs',
+                'is_active' => true,
+            ]);
+        }
+
+        $shift = CashShift::create([
+            'user_id' => $kasir->id,
+            'opening_cash' => 50000,
+            'opened_at' => now(),
+            'status' => 'open',
+        ]);
+
+        $sale = Sale::create([
+            'invoice_number' => 'INV-20261119-0777',
+            'user_id' => $kasir->id,
+            'cash_shift_id' => $shift->id,
+            'transaction_date' => now(),
+            'total_amount' => 2000,
+            'status' => 'completed',
+        ]);
+
+        SaleItem::create([
+            'sale_id' => $sale->id,
+            'product_id' => $products[1]->id,
+            'product_name' => $products[1]->name,
+            'price' => 2000,
+            'quantity' => 1,
+            'subtotal' => 2000,
+        ]);
+
+        StockMovement::create([
+            'product_id' => $products[2]->id,
+            'user_id' => $admin->id,
+            'type' => 'in',
+            'quantity' => 10,
+            'stock_before' => 0,
+            'stock_after' => 10,
+            'reason' => 'Stok awal',
+        ]);
+
+        // 1. Eager-loaded withExists attributes eliminate extra queries on repeated hasHistory() calls
+        $loaded = Product::query()
+            ->whereIn('id', [$products[1]->id, $products[2]->id, $products[3]->id])
+            ->withExists(['saleItems', 'stockMovements'])
+            ->get()
+            ->keyBy('id');
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        for ($call = 0; $call < 4; $call++) {
+            $this->assertTrue($loaded[$products[1]->id]->hasHistory());
+            $this->assertTrue($loaded[$products[2]->id]->hasHistory());
+            $this->assertFalse($loaded[$products[3]->id]->hasHistory());
+        }
+
+        $this->assertCount(0, DB::getQueryLog());
+        DB::disableQueryLog();
+
+        // 2. Admin GET /products with 12 rows does not trigger per-row N+1 exists queries
+        $this->actingAs($admin);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $response = $this->get('/products');
+
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $response->assertOk()
+            ->assertSee('Nonaktifkan')
+            ->assertSee('Hapus');
+
+        $this->assertLessThanOrEqual(
+            12,
+            count($queries),
+            'Expected bounded query count on /products without N+1 hasHistory() queries, got '.count($queries)
+        );
+    }
+
+    public function test_products_filter_bar_has_non_overflowing_responsive_layout_for_admin_and_kasir(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $kasir = User::factory()->create(['role' => 'kasir']);
+
+        $adminHtml = $this->actingAs($admin)
+            ->get('/products?search=kopi')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/<section aria-label="Filter produk"[^>]*>.*?<\/section>/s', $adminHtml);
+        preg_match('/<section aria-label="Filter produk"[^>]*>.*?<\/section>/s', $adminHtml, $adminMatch);
+        $adminFilterSection = $adminMatch[0] ?? '';
+
+        $this->assertStringNotContainsString('lg:col-span-1 ', $adminFilterSection);
+        $this->assertStringContainsString('sm:col-span-2 lg:col-span-2', $adminFilterSection);
+        $this->assertStringContainsString('sm:col-span-2 lg:col-span-12 flex flex-wrap', $adminFilterSection);
+
+        $kasirHtml = $this->actingAs($kasir)
+            ->get('/products?search=kopi')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/<section aria-label="Filter produk"[^>]*>.*?<\/section>/s', $kasirHtml);
+        preg_match('/<section aria-label="Filter produk"[^>]*>.*?<\/section>/s', $kasirHtml, $kasirMatch);
+        $kasirFilterSection = $kasirMatch[0] ?? '';
+
+        $this->assertStringNotContainsString('lg:col-span-2 flex', $kasirFilterSection);
+        $this->assertStringContainsString('sm:col-span-2 lg:col-span-12 flex flex-wrap', $kasirFilterSection);
     }
 }

@@ -26,6 +26,7 @@ class ProductController extends Controller
 
         $productsQuery = Product::query()
             ->with('category')
+            ->when($isAdmin, fn ($query) => $query->withExists(['saleItems', 'stockMovements']))
             ->when(! $isAdmin || $status === 'active', fn ($query) => $query->active())
             ->when($isAdmin && $status === 'inactive', fn ($query) => $query->where('is_active', false))
             ->when($search !== '', function ($query) use ($escapedSearch): void {

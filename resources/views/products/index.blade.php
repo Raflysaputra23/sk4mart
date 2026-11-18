@@ -106,7 +106,7 @@
         {{-- Search & Filter Bar --}}
         <section aria-label="Filter produk" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
             <form method="GET" action="{{ route('products.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-                <div class="{{ $isAdmin ? 'lg:col-span-4' : 'lg:col-span-5' }}">
+                <div class="min-w-0 sm:col-span-2 {{ $isAdmin ? 'lg:col-span-4' : 'lg:col-span-5' }}">
                     <label for="product-search" class="block text-xs font-semibold text-slate-700 mb-1.5">
                         Cari Nama atau Kode
                     </label>
@@ -120,7 +120,7 @@
                     >
                 </div>
 
-                <div class="lg:col-span-3">
+                <div class="min-w-0 {{ $isAdmin ? 'lg:col-span-3' : 'lg:col-span-4' }}">
                     <label for="filter-category" class="block text-xs font-semibold text-slate-700 mb-1.5">
                         Kategori
                     </label>
@@ -138,7 +138,7 @@
                     </select>
                 </div>
 
-                <div class="{{ $isAdmin ? 'lg:col-span-2' : 'lg:col-span-2' }}">
+                <div class="min-w-0 lg:col-span-3">
                     <label for="filter-stock" class="block text-xs font-semibold text-slate-700 mb-1.5">
                         Kondisi Stok
                     </label>
@@ -154,7 +154,7 @@
                 </div>
 
                 @if ($isAdmin)
-                    <div class="lg:col-span-2">
+                    <div class="min-w-0 sm:col-span-2 lg:col-span-2">
                         <label for="filter-status" class="block text-xs font-semibold text-slate-700 mb-1.5">
                             Status Produk
                         </label>
@@ -170,17 +170,17 @@
                     </div>
                 @endif
 
-                <div class="{{ $isAdmin ? 'lg:col-span-1' : 'lg:col-span-2' }} flex items-center gap-2">
+                <div class="sm:col-span-2 lg:col-span-12 flex flex-wrap items-center sm:justify-end gap-2">
                     <button
                         type="submit"
-                        class="flex-1 inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
+                        class="flex-1 sm:flex-none min-w-[110px] inline-flex items-center justify-center min-h-[44px] px-5 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
                     >
                         Filter
                     </button>
                     @if ($hasActiveFilter)
                         <a
                             href="{{ route('products.index') }}"
-                            class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold shrink-0"
+                            class="flex-1 sm:flex-none min-w-[96px] inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
                         >
                             Reset
                         </a>
@@ -242,6 +242,7 @@
                                 @php
                                     $isOut = $product->stock === 0;
                                     $isLow = $product->isLowStock() && ! $isOut;
+                                    $hasHistory = $isAdmin ? $product->hasHistory() : false;
                                 @endphp
                                 <tr class="hover:bg-slate-50/70 {{ ! $product->is_active ? 'bg-slate-50/60' : '' }}">
                                     <td class="px-5 py-4 align-middle">
@@ -316,12 +317,12 @@
                                                     @click="openDeleteModal({
                                                         name: @js($product->name),
                                                         code: @js($product->code),
-                                                        hasHistory: {{ $product->hasHistory() ? 'true' : 'false' }},
+                                                        hasHistory: {{ $hasHistory ? 'true' : 'false' }},
                                                         action: @js(route('products.destroy', $product))
                                                     }, $el)"
                                                     class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold transition-colors"
                                                 >
-                                                    {{ $product->hasHistory() ? 'Nonaktifkan' : 'Hapus' }}
+                                                    {{ $hasHistory ? 'Nonaktifkan' : 'Hapus' }}
                                                 </button>
                                             </div>
                                         </td>
@@ -338,6 +339,7 @@
                         @php
                             $isOut = $product->stock === 0;
                             $isLow = $product->isLowStock() && ! $isOut;
+                            $hasHistory = $isAdmin ? $product->hasHistory() : false;
                         @endphp
                         <article class="p-4 space-y-3 {{ ! $product->is_active ? 'bg-slate-50/70' : '' }}">
                             <div class="flex items-start gap-3">
@@ -405,12 +407,12 @@
                                         @click="openDeleteModal({
                                             name: @js($product->name),
                                             code: @js($product->code),
-                                            hasHistory: {{ $product->hasHistory() ? 'true' : 'false' }},
+                                            hasHistory: {{ $hasHistory ? 'true' : 'false' }},
                                             action: @js(route('products.destroy', $product))
                                         }, $el)"
                                         class="flex-1 inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold"
                                     >
-                                        {{ $product->hasHistory() ? 'Nonaktifkan' : 'Hapus' }}
+                                        {{ $hasHistory ? 'Nonaktifkan' : 'Hapus' }}
                                     </button>
                                 </div>
                             @endif
