@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\StockController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -80,8 +81,12 @@ Route::middleware('auth')->group(function () {
         Route::put('/categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
         Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
 
-        // TODO: Replace placeholder admin routes below in Tasks 4, 7, and 8.
-        Route::view('/stock', 'placeholders.coming-soon', ['title' => 'Manajemen Stok'])->name('stock.index');
+        Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
+        Route::post('/stock/in', [StockController::class, 'storeIn'])->name('stock.in');
+        Route::post('/stock/out', [StockController::class, 'storeOut'])->name('stock.out');
+        Route::post('/stock/adjustment', [StockController::class, 'storeAdjustment'])->name('stock.adjustment');
+
+        // TODO: Replace placeholder admin routes below in Tasks 7 and 8.
         Route::view('/reports', 'placeholders.coming-soon', ['title' => 'Laporan'])->name('reports.index');
         Route::view('/users', 'placeholders.coming-soon', ['title' => 'Pengguna'])->name('users.index');
         Route::view('/activity-logs', 'placeholders.coming-soon', ['title' => 'Log Aktivitas'])->name('activity-logs.index');
