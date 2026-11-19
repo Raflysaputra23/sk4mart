@@ -97,7 +97,7 @@
         {{-- Desktop Collapsible Sidebar (>= 1024px) --}}
         <aside
             aria-label="Navigasi samping desktop"
-            class="no-print hidden lg:flex lg:flex-col lg:shrink-0 bg-white border-r border-slate-200 transition-[width] duration-150"
+            class="no-print hidden lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:flex lg:flex-col lg:shrink-0 bg-white border-r border-slate-200 transition-[width] duration-150"
             :class="sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'"
         >
             <div class="h-16 px-4 flex items-center justify-between border-b border-slate-200">

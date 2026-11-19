@@ -469,7 +469,7 @@
 
                         <div class="space-y-3 pt-1">
                             <input type="hidden" name="show_logo_on_receipt" value="0">
-                            <label class="flex items-start gap-3 min-h-[44px] p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100/70">
+                            <label class="flex items-start gap-3 min-h-[44px] p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100/70 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#0072CE]">
                                 <input
                                     id="setting-show-logo"
                                     type="checkbox"
@@ -485,7 +485,7 @@
                             </label>
 
                             <input type="hidden" name="auto_print_receipt" value="0">
-                            <label class="flex items-start gap-3 min-h-[44px] p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100/70">
+                            <label class="flex items-start gap-3 min-h-[44px] p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100/70 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#0072CE]">
                                 <input
                                     id="setting-auto-print"
                                     type="checkbox"
@@ -514,7 +514,7 @@
             </form>
 
             {{-- Right Column: Live Receipt Preview & Thermal Printer Bridge --}}
-            <aside class="lg:col-span-5 space-y-6 lg:sticky lg:top-20 min-w-0">
+            <aside class="lg:col-span-5 space-y-6 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto min-w-0">
                 {{-- Live Preview Struk --}}
                 <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">

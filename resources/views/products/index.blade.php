@@ -278,7 +278,12 @@
                                             <span class="font-semibold text-slate-900">
                                                 {{ $product->stock }} {{ $product->unit }}
                                             </span>
-                                            @if ($isOut)
+                                            @if (! $product->is_active)
+                                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold">
+                                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-500" aria-hidden="true"></span>
+                                                    Stok Nonaktif
+                                                </span>
+                                            @elseif ($isOut)
                                                 <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#FEE2E2] text-[#991B1B] border border-red-200 text-xs font-semibold">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-[#DC2626]" aria-hidden="true"></span>
                                                     Stok Habis
@@ -382,7 +387,11 @@
                                     <p class="font-bold text-slate-900">
                                         {{ $product->stock }} {{ $product->unit }}
                                     </p>
-                                    @if ($isOut)
+                                    @if (! $product->is_active)
+                                        <span class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-200 text-slate-800 text-[11px] font-semibold">
+                                            Stok Nonaktif
+                                        </span>
+                                    @elseif ($isOut)
                                         <span class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FEE2E2] text-[#991B1B] text-[11px] font-semibold">
                                             Stok Habis
                                         </span>

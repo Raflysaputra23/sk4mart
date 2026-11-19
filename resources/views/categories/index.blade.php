@@ -195,7 +195,7 @@
                         </p>
                     </div>
 
-                    <form method="GET" action="{{ route('categories.index') }}" class="flex items-center gap-2 w-full sm:w-auto">
+                    <form method="GET" action="{{ route('categories.index') }}" class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                         <label for="category-search" class="sr-only">Cari kategori</label>
                         <input
                             id="category-search"
@@ -203,7 +203,7 @@
                             type="search"
                             value="{{ $search }}"
                             placeholder="Cari kategori..."
-                            class="flex-1 sm:w-52 min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 placeholder:text-slate-500 bg-white"
+                            class="min-w-0 flex-1 sm:w-52 min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 placeholder:text-slate-500 bg-white"
                         >
                         <button
                             type="submit"
@@ -451,8 +451,17 @@
                             rows="3"
                             maxlength="500"
                             x-model="editCategory.description"
-                            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white"
+                            @if ($errors->has('description') && $editingOldId)
+                                aria-invalid="true"
+                                aria-describedby="edit-category-description-error"
+                            @endif
+                            class="w-full px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 bg-white {{ $errors->has('description') && $editingOldId ? 'border-red-600' : 'border-slate-300' }}"
                         ></textarea>
+                        @if ($errors->has('description') && $editingOldId)
+                            <p id="edit-category-description-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">
+                                {{ $errors->first('description') }}
+                            </p>
+                        @endif
                     </div>
 
                     <div class="flex flex-wrap items-center justify-end gap-2 pt-2">

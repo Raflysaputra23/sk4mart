@@ -184,7 +184,7 @@
             </div>
         </template>
 
-        <template x-if="!pendingLoading && pendingSales.length === 0">
+        <template x-if="!pendingLoading && pendingError === '' && pendingSales.length === 0">
             <div class="py-10 px-4 text-center border border-dashed border-slate-300 rounded-xl bg-slate-50">
                 <p class="text-sm font-semibold text-slate-900">Tidak ada antrean pending</p>
                 <p class="mt-1 text-xs text-slate-600">Transaksi yang ditunda pembayarannya akan tampil di sini.</p>

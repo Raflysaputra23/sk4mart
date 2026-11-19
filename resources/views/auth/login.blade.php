@@ -76,7 +76,7 @@
                             type="button"
                             @click="showPassword = !showPassword"
                             :aria-pressed="showPassword.toString()"
-                            class="absolute inset-y-0 right-1 my-auto inline-flex items-center justify-center min-w-[44px] min-h-[40px] px-2.5 rounded-md text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                            class="absolute inset-y-0 right-1 my-auto inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-2.5 rounded-md text-xs font-semibold text-slate-700 hover:bg-slate-100"
                         >
                             <span x-text="showPassword ? 'Sembunyi' : 'Lihat'">Lihat</span>
                         </button>

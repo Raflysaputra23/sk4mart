@@ -513,8 +513,15 @@
                                     maxlength="500"
                                     required
                                     placeholder="Contoh: Pembeli membatalkan pesanan"
-                                    class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                                    @error('reason')
+                                        aria-invalid="true"
+                                        aria-describedby="cancel-pending-reason-error"
+                                    @enderror
+                                    class="w-full px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('reason') ? 'border-red-600' : 'border-slate-300' }}"
                                 >{{ old('reason') }}</textarea>
+                                @error('reason')
+                                    <p id="cancel-pending-reason-error" class="mt-1 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
+                                @enderror
                             </div>
 
                             <button
@@ -590,8 +597,15 @@
                                     maxlength="500"
                                     required
                                     placeholder="Tuliskan alasan retur atau pembatalan transaksi..."
-                                    class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                                    @error('reason')
+                                        aria-invalid="true"
+                                        aria-describedby="admin-cancel-reason-error"
+                                    @enderror
+                                    class="w-full px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('reason') ? 'border-red-600' : 'border-slate-300' }}"
                                 >{{ old('reason') }}</textarea>
+                                @error('reason')
+                                    <p id="admin-cancel-reason-error" class="mt-1 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
+                                @enderror
                             </div>
 
                             <div class="flex flex-wrap items-center justify-end gap-2">

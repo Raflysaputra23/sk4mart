@@ -49,6 +49,7 @@
             outProductId: @js($oldTab === 'out' ? (string) old('product_id', '') : ''),
             outQuantity: @js($oldTab === 'out' ? (string) old('quantity', '1') : '1'),
             outReason: @js($oldTab === 'out' ? (string) old('reason', '') : ''),
+            outReasonCustomSelected: @js($oldTab === 'out' && trim((string) old('reason', '')) !== '' && !in_array(strtolower(trim((string) old('reason', ''))), ['rusak', 'hilang', 'kedaluwarsa', 'kebutuhan internal'], true)),
             adjProductId: @js($oldTab === 'adjustment' ? (string) old('product_id', '') : ''),
             adjActualStock: @js($oldTab === 'adjustment' ? (string) old('actual_stock', '') : ''),
             inSubmitting: false,
@@ -97,11 +98,31 @@
 
             selectOutReason(reasonValue) {
                 if (reasonValue === 'lainnya') {
+                    this.outReasonCustomSelected = true;
                     this.outReason = '';
                     this.$nextTick(() => this.$refs.outReasonInput?.focus());
                     return;
                 }
+                this.outReasonCustomSelected = false;
                 this.outReason = reasonValue;
+            },
+
+            isOutReasonActive(reasonValue) {
+                const normalized = this.outReason.trim().toLowerCase();
+                if (reasonValue === 'lainnya') {
+                    return this.outReasonCustomSelected || normalized === 'lainnya';
+                }
+                return !this.outReasonCustomSelected && normalized === reasonValue;
+            },
+
+            syncOutReasonMode() {
+                const normalized = this.outReason.trim().toLowerCase();
+                const presets = ['rusak', 'hilang', 'kedaluwarsa', 'kebutuhan internal'];
+                if (presets.includes(normalized)) {
+                    this.outReasonCustomSelected = false;
+                } else if (normalized !== '') {
+                    this.outReasonCustomSelected = true;
+                }
             },
 
             syncAdjDefaultStock() {
@@ -433,10 +454,14 @@
                                     rows="3"
                                     maxlength="500"
                                     placeholder="Contoh: Pengiriman dari supplier PT Sejahtera atau nomor faktur"
-                                    class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 placeholder:text-slate-500 bg-white"
+                                    @if ($errors->has('description') && $oldTab === 'in')
+                                        aria-invalid="true"
+                                        aria-describedby="in-description-error"
+                                    @endif
+                                    class="w-full px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('description') && $oldTab === 'in' ? 'border-red-600' : 'border-slate-300' }}"
                                 >{{ $oldTab === 'in' ? old('description') : '' }}</textarea>
                                 @if ($errors->has('description') && $oldTab === 'in')
-                                    <p class="mt-1.5 text-xs font-medium text-[#991B1B]">
+                                    <p id="in-description-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">
                                         {{ $errors->first('description') }}
                                     </p>
                                 @endif
@@ -597,8 +622,8 @@
                                         <button
                                             type="button"
                                             @click="selectOutReason(@js($quickReason))"
-                                            :aria-pressed="(outReason.toLowerCase() === @js($quickReason)).toString()"
-                                            :class="outReason.toLowerCase() === @js($quickReason)
+                                            :aria-pressed="isOutReasonActive(@js($quickReason)).toString()"
+                                            :class="isOutReasonActive(@js($quickReason))
                                                 ? 'bg-[#EFF6FF] border-[#0072CE] text-[#005BA6]'
                                                 : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50'"
                                             class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors"
@@ -617,6 +642,7 @@
                                     maxlength="100"
                                     value="{{ $oldTab === 'out' ? old('reason', '') : '' }}"
                                     x-model="outReason"
+                                    @input="syncOutReasonMode()"
                                     required
                                     placeholder="Pilih alasan cepat di atas atau tulis alasan spesifik (contoh: rusak)"
                                     @if ($errors->has('reason') && $oldTab === 'out')

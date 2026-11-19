@@ -5,7 +5,7 @@
         'products' => $productsPayload,
         'pendingSales' => $pendingPayload,
         'hasOpenShift' => $hasOpenShift,
-        'autoPromptShift' => ! $hasOpenShift,
+        'autoPromptShift' => ! $hasOpenShift || $errors->has('opening_cash') || $errors->has('notes'),
         'qrisImageUrl' => $qrisImageUrl,
         'routes' => [
             'products' => route('pos.products'),
@@ -168,7 +168,7 @@
                     </div>
                 </template>
 
-                <template x-if="!productsLoading && filteredProducts().length === 0">
+                <template x-if="!productsLoading && productsError === '' && filteredProducts().length === 0">
                     <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center">
                         <p class="text-base font-bold text-slate-900">Tidak ada produk aktif ditemukan</p>
                         <p class="mt-1 text-sm text-slate-600">
@@ -376,8 +376,15 @@
                             rows="2"
                             maxlength="1000"
                             placeholder="Contoh: Shift pagi laci kasir siap"
-                            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                            @error('notes')
+                                aria-invalid="true"
+                                aria-describedby="pos-shift-notes-error"
+                            @enderror
+                            class="w-full px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('notes') ? 'border-red-600' : 'border-slate-300' }}"
                         >{{ old('notes') }}</textarea>
+                        @error('notes')
+                            <p id="pos-shift-notes-error" class="mt-1 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
@@ -784,8 +791,9 @@
                     </button>
 
                     <a
-                        href="{{ route('transactions.index') }}"
-                        :href="lastConfirmedPayload?.print_url || '{{ route('transactions.index') }}'"
+                        x-show="Boolean(lastConfirmedPayload?.print_url)"
+                        x-cloak
+                        :href="lastConfirmedPayload?.print_url || '#'"
                         target="_blank"
                         rel="noopener"
                         class="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
@@ -794,8 +802,9 @@
                     </a>
 
                     <a
-                        href="{{ route('transactions.index') }}"
-                        :href="lastConfirmedPayload?.receipt_url || '{{ route('transactions.index') }}'"
+                        x-show="Boolean(lastConfirmedPayload?.receipt_url)"
+                        x-cloak
+                        :href="lastConfirmedPayload?.receipt_url || '#'"
                         class="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
                     >
                         Detail Transaksi

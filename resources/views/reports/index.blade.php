@@ -95,7 +95,7 @@
     >
         {{-- Print-only Header --}}
         <section class="print-only border-b border-slate-300 pb-4 mb-4">
-            <h1 class="text-xl font-bold text-slate-900">{{ $report['store_setting']->store_name }}</h1>
+            <p class="text-xl font-bold text-slate-900">{{ $report['store_setting']->store_name }}</p>
             <p class="text-xs text-slate-700">
                 Laporan Penjualan dan Persediaan | {{ $filters['period_label'] }} | Kasir: {{ $filters['cashier_name'] }} | Metode: {{ $filters['method_label'] }}
             </p>
