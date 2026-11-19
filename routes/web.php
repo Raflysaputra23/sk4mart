@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\StockController;
 use Illuminate\Support\Facades\Route;
 
@@ -63,10 +64,14 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 
-        // TODO: Replace placeholder routes below in Tasks 5 and 6.
+        Route::get('/shifts', [ShiftController::class, 'index'])->name('shifts.index');
+        Route::get('/shifts/{cashShift}', [ShiftController::class, 'show'])->whereNumber('cashShift')->name('shifts.show');
+        Route::post('/shifts/open', [ShiftController::class, 'open'])->name('shifts.open');
+        Route::post('/shifts/{cashShift}/close', [ShiftController::class, 'close'])->whereNumber('cashShift')->name('shifts.close');
+
+        // TODO: Replace placeholder routes below in Task 6.
         Route::view('/pos', 'placeholders.coming-soon', ['title' => 'Kasir (POS)'])->name('pos.index');
         Route::view('/transactions', 'placeholders.coming-soon', ['title' => 'Riwayat Transaksi'])->name('transactions.index');
-        Route::view('/shifts', 'placeholders.coming-soon', ['title' => 'Shift Kasir'])->name('shifts.index');
     });
 
     Route::middleware('role:admin')->group(function () {
