@@ -125,20 +125,22 @@
     }
 
     .receipt-paper {
+        box-sizing: border-box !important;
         box-shadow: none !important;
         border: 0 !important;
         border-radius: 0 !important;
         margin: 0 !important;
-        padding: 2mm !important;
+        padding: 0 !important;
+        width: 100% !important;
     }
 
     .receipt-paper-58mm {
-        width: 58mm !important;
-        max-width: 58mm !important;
+        width: 100% !important;
+        max-width: 54mm !important;
     }
 
     .receipt-paper-80mm {
-        width: 80mm !important;
-        max-width: 80mm !important;
+        width: 100% !important;
+        max-width: 74mm !important;
     }
 }

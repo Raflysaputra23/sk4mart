@@ -374,6 +374,14 @@ class StoreSettingsAndReceiptTest extends TestCase
             ->assertSee('Layanan Komplain: 022-776655')
             ->assertDontSee($logoUrl, false);
         $this->assertStringNotContainsString("\u{2014}", $print80->getContent());
+
+        // @media print CSS constrains printable widths to match @page margins (54mm / 74mm)
+        $appCss = file_get_contents(resource_path('css/app.css'));
+        $this->assertIsString($appCss);
+        $this->assertStringContainsString('max-width: 54mm !important;', $appCss);
+        $this->assertStringContainsString('max-width: 74mm !important;', $appCss);
+        $this->assertStringNotContainsString('width: 58mm !important;', $appCss);
+        $this->assertStringNotContainsString('width: 80mm !important;', $appCss);
     }
 
     public function test_pos_and_transaction_confirm_payment_return_print_url_and_printer_bridge_hooks(): void

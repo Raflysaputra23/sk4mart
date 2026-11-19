@@ -460,45 +460,52 @@ export function createKamartPrinter() {
     }
 
     async function closeHardwareHandles() {
-        if (state.usbDevice) {
+        const usbDevice = state.usbDevice;
+        const usbInterfaceNumber = state.usbInterfaceNumber;
+        const serialPort = state.serialPort;
+        const btDevice = state.btDevice;
+
+        // Clear references synchronously so immediate status checks or prints never target closing handles
+        state.usbDevice = null;
+        state.usbInterfaceNumber = null;
+        state.usbEndpointNumber = null;
+        state.serialPort = null;
+        state.btDevice = null;
+        state.btCharacteristic = null;
+
+        if (usbDevice) {
             try {
-                if (state.usbInterfaceNumber !== null) {
-                    await state.usbDevice.releaseInterface(state.usbInterfaceNumber);
+                if (usbInterfaceNumber !== null) {
+                    await usbDevice.releaseInterface(usbInterfaceNumber);
                 }
             } catch {
                 // Ignore interface release errors
             }
             try {
-                if (state.usbDevice.opened) {
-                    await state.usbDevice.close();
+                if (usbDevice.opened) {
+                    await usbDevice.close();
                 }
             } catch {
                 // Ignore close errors
             }
-            state.usbDevice = null;
-            state.usbInterfaceNumber = null;
-            state.usbEndpointNumber = null;
         }
 
-        if (state.serialPort) {
+        if (serialPort) {
             try {
-                await state.serialPort.close();
+                await serialPort.close();
             } catch {
                 // Ignore close errors
             }
-            state.serialPort = null;
         }
 
-        if (state.btDevice) {
+        if (btDevice) {
             try {
-                if (state.btDevice.gatt?.connected) {
-                    state.btDevice.gatt.disconnect();
+                if (btDevice.gatt?.connected) {
+                    btDevice.gatt.disconnect();
                 }
             } catch {
                 // Ignore disconnect errors
             }
-            state.btDevice = null;
-            state.btCharacteristic = null;
         }
     }
 
@@ -626,9 +633,15 @@ export function createKamartPrinter() {
             let writableChar = null;
 
             for (const service of services) {
-                const chars = await service.getCharacteristics();
+                let chars = [];
+                try {
+                    chars = await service.getCharacteristics();
+                } catch {
+                    // Some BLE printers restrict standard services; skip and inspect remaining services
+                    continue;
+                }
                 writableChar = chars.find(
-                    (char) => char.properties?.writeWithoutResponse || char.properties?.write
+                    (char) => char.properties?.write || char.properties?.writeWithoutResponse
                 ) || null;
                 if (writableChar) {
                     break;
@@ -675,8 +688,7 @@ export function createKamartPrinter() {
         writeSavedMode(mode);
 
         if (mode === 'rawbt' || mode === 'system') {
-            closeHardwareHandles().finally(() => emitStatus());
-            return;
+            closeHardwareHandles().catch(() => {});
         }
 
         emitStatus();
@@ -718,14 +730,22 @@ export function createKamartPrinter() {
         }
 
         const chunkSize = 100;
-        const useWithoutResponse = Boolean(state.btCharacteristic.properties?.writeWithoutResponse);
+        const characteristic = state.btCharacteristic;
+        const canWriteWithResponse = Boolean(
+            characteristic.properties?.write && typeof characteristic.writeValueWithResponse === 'function'
+        );
+        const canWriteWithoutResponse = Boolean(
+            characteristic.properties?.writeWithoutResponse && typeof characteristic.writeValueWithoutResponse === 'function'
+        );
 
         for (let offset = 0; offset < bytes.length; offset += chunkSize) {
             const slice = bytes.slice(offset, offset + chunkSize);
-            if (useWithoutResponse && typeof state.btCharacteristic.writeValueWithoutResponse === 'function') {
-                await state.btCharacteristic.writeValueWithoutResponse(slice);
+            if (canWriteWithResponse) {
+                await characteristic.writeValueWithResponse(slice);
+            } else if (canWriteWithoutResponse) {
+                await characteristic.writeValueWithoutResponse(slice);
             } else {
-                await state.btCharacteristic.writeValue(slice);
+                await characteristic.writeValue(slice);
             }
 
             if (offset + chunkSize < bytes.length) {
@@ -744,7 +764,7 @@ export function createKamartPrinter() {
         link.remove();
     }
 
-    function printViaSystemDialog(printUrl = null) {
+    function printViaSystemDialog(printUrl = null, timeoutMs = 9000) {
         if (!printUrl) {
             window.print();
             return Promise.resolve({ printed: true, mode: 'system' });
@@ -777,11 +797,30 @@ export function createKamartPrinter() {
                 }, 60000);
             };
 
+            const loadTimer = window.setTimeout(() => {
+                if (done) {
+                    return;
+                }
+                done = true;
+                iframe.remove();
+                const opened = typeof window.open === 'function' ? window.open(printUrl, '_blank', 'noopener') : null;
+                if (opened) {
+                    resolve({ printed: true, mode: 'system' });
+                    return;
+                }
+                resolve({
+                    printed: false,
+                    mode: 'system',
+                    reason: 'Dialog cetak sistem melebihi batas waktu muat. Buka halaman cetak secara manual.',
+                });
+            }, timeoutMs);
+
             iframe.onload = () => {
                 if (done) {
                     return;
                 }
                 done = true;
+                window.clearTimeout(loadTimer);
                 try {
                     iframe.contentWindow?.focus();
                     iframe.contentWindow?.print();
@@ -789,7 +828,9 @@ export function createKamartPrinter() {
                     resolve({ printed: true, mode: 'system' });
                 } catch {
                     cleanupLater();
-                    window.open(printUrl, '_blank', 'noopener');
+                    if (typeof window.open === 'function') {
+                        window.open(printUrl, '_blank', 'noopener');
+                    }
                     resolve({ printed: true, mode: 'system' });
                 }
             };
@@ -799,9 +840,18 @@ export function createKamartPrinter() {
                     return;
                 }
                 done = true;
+                window.clearTimeout(loadTimer);
                 iframe.remove();
-                window.open(printUrl, '_blank', 'noopener');
-                resolve({ printed: true, mode: 'system' });
+                const opened = typeof window.open === 'function' ? window.open(printUrl, '_blank', 'noopener') : null;
+                if (opened) {
+                    resolve({ printed: true, mode: 'system' });
+                    return;
+                }
+                resolve({
+                    printed: false,
+                    mode: 'system',
+                    reason: 'Gagal memuat halaman cetak dialog sistem.',
+                });
             };
 
             iframe.src = printUrl;
@@ -886,7 +936,7 @@ export function createKamartPrinter() {
             .replace(/'/g, '&#39;');
     }
 
-    function printHtmlInHiddenFrame(html) {
+    function printHtmlInHiddenFrame(html, timeoutMs = 9000) {
         return new Promise((resolve) => {
             const existing = document.getElementById('kamart-system-print-frame');
             if (existing) {
@@ -905,7 +955,23 @@ export function createKamartPrinter() {
             iframe.style.pointerEvents = 'none';
             iframe.style.border = '0';
 
+            let done = false;
+            const loadTimer = window.setTimeout(() => {
+                if (done) {
+                    return;
+                }
+                done = true;
+                iframe.remove();
+                window.print();
+                resolve({ printed: true, mode: 'system' });
+            }, timeoutMs);
+
             iframe.onload = () => {
+                if (done) {
+                    return;
+                }
+                done = true;
+                window.clearTimeout(loadTimer);
                 try {
                     iframe.contentWindow?.focus();
                     iframe.contentWindow?.print();
@@ -938,7 +1004,9 @@ export function createKamartPrinter() {
         if (current.mode === 'system') {
             const store = payload.store_setting;
             const paper = store.receipt_paper_size === '80mm' ? '80mm' : '58mm';
-            const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><style>@page{size:${paper} auto;margin:2mm;}body{font-family:monospace;font-size:12px;width:${paper};margin:0;padding:2mm;color:#000;}h1{font-size:13px;margin:0 0 4px;text-align:center;}p{margin:2px 0;}hr{border:0;border-top:1px dashed #333;margin:6px 0;}.row{display:flex;justify-content:space-between;gap:8px;}</style></head><body><h1>${escapeHtml(store.receipt_title)}</h1>${store.address ? `<p style="text-align:center">${escapeHtml(store.address)}</p>` : ''}${store.phone ? `<p style="text-align:center">Telp: ${escapeHtml(store.phone)}</p>` : ''}<hr><div class="row"><span>No</span><span>TES-CETAK-001</span></div><div class="row"><span>Kertas</span><span>${paper}</span></div><hr><p>Buku Tulis Sidu 38 Lbr</p><div class="row"><span>2 x Rp 4.000</span><span>Rp 8.000</span></div><p>Air Mineral 600ml</p><div class="row"><span>1 x Rp 3.500</span><span>Rp 3.500</span></div><hr><div class="row"><strong>TOTAL</strong><strong>Rp 11.500</strong></div><div class="row"><span>Dibayar</span><span>Rp 15.000</span></div><div class="row"><span>Kembali</span><span>Rp 3.500</span></div><hr><p style="text-align:center">${escapeHtml(store.receipt_footer)}</p></body></html>`;
+            const margin = paper === '80mm' ? '3mm' : '2mm';
+            const printableMax = paper === '80mm' ? '74mm' : '54mm';
+            const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><style>@page{size:${paper} auto;margin:${margin};}body{box-sizing:border-box;font-family:monospace;font-size:12px;width:100%;max-width:${printableMax};margin:0;padding:0;color:#000;}h1{font-size:13px;margin:0 0 4px;text-align:center;}p{margin:2px 0;}hr{border:0;border-top:1px dashed #333;margin:6px 0;}.row{display:flex;justify-content:space-between;gap:8px;}</style></head><body><h1>${escapeHtml(store.receipt_title)}</h1>${store.address ? `<p style="text-align:center">${escapeHtml(store.address)}</p>` : ''}${store.phone ? `<p style="text-align:center">Telp: ${escapeHtml(store.phone)}</p>` : ''}<hr><div class="row"><span>No</span><span>TES-CETAK-001</span></div><div class="row"><span>Kertas</span><span>${paper}</span></div><hr><p>Buku Tulis Sidu 38 Lbr</p><div class="row"><span>2 x Rp 4.000</span><span>Rp 8.000</span></div><p>Air Mineral 600ml</p><div class="row"><span>1 x Rp 3.500</span><span>Rp 3.500</span></div><hr><div class="row"><strong>TOTAL</strong><strong>Rp 11.500</strong></div><div class="row"><span>Dibayar</span><span>Rp 15.000</span></div><div class="row"><span>Kembali</span><span>Rp 3.500</span></div><hr><p style="text-align:center">${escapeHtml(store.receipt_footer)}</p></body></html>`;
             await printHtmlInHiddenFrame(html);
             return;
         }
@@ -958,6 +1026,25 @@ export function createKamartPrinter() {
             state.listenersAttached = true;
 
             if ('usb' in navigator && typeof navigator.usb.addEventListener === 'function') {
+                navigator.usb.addEventListener('connect', async (event) => {
+                    if (
+                        state.connecting ||
+                        activeHardwareTransport() ||
+                        (state.savedMode !== 'usb' && state.savedMode !== 'auto') ||
+                        !event?.device
+                    ) {
+                        return;
+                    }
+                    try {
+                        await openUsbDevice(event.device);
+                        state.savedMode = 'usb';
+                        state.lastError = '';
+                        emitStatus();
+                    } catch {
+                        // Ignore hot-plug connect errors until explicit retry
+                    }
+                });
+
                 navigator.usb.addEventListener('disconnect', (event) => {
                     if (state.usbDevice && event.device === state.usbDevice) {
                         state.usbDevice = null;
@@ -970,6 +1057,29 @@ export function createKamartPrinter() {
             }
 
             if ('serial' in navigator && typeof navigator.serial.addEventListener === 'function') {
+                navigator.serial.addEventListener('connect', async (event) => {
+                    const port = event?.port || event?.target;
+                    if (
+                        state.connecting ||
+                        activeHardwareTransport() ||
+                        (state.savedMode !== 'serial' && state.savedMode !== 'auto') ||
+                        !port
+                    ) {
+                        return;
+                    }
+                    try {
+                        if (!port.writable) {
+                            await port.open({ baudRate: 9600 });
+                        }
+                        state.serialPort = port;
+                        state.savedMode = 'serial';
+                        state.lastError = '';
+                        emitStatus();
+                    } catch {
+                        // Ignore hot-plug connect errors until explicit retry
+                    }
+                });
+
                 navigator.serial.addEventListener('disconnect', (event) => {
                     if (state.serialPort && (event.target === state.serialPort || event.port === state.serialPort)) {
                         state.serialPort = null;
