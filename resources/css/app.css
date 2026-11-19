@@ -105,6 +105,10 @@
     max-width: 80mm;
 }
 
+.print-only {
+    display: none;
+}
+
 @media print {
     html,
     body {
@@ -116,6 +120,21 @@
 
     .no-print {
         display: none !important;
+    }
+
+    .print-only {
+        display: block !important;
+    }
+
+    .report-print-root {
+        max-width: none !important;
+        padding: 0 !important;
+    }
+
+    .report-print-card {
+        box-shadow: none !important;
+        border-color: #cbd5e1 !important;
+        break-inside: avoid;
     }
 
     .receipt-print-canvas {

@@ -1,14 +1,18 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReceiptController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\StoreSettingController;
 use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -63,8 +67,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::middleware('role:admin,kasir')->group(function () {
-        // TODO: Replace /dashboard closure with DashboardController in Task 8.
-        Route::view('/dashboard', 'dashboard.index')->name('dashboard');
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 
@@ -109,9 +112,17 @@ Route::middleware('auth')->group(function () {
         Route::get('/settings', [StoreSettingController::class, 'index'])->name('settings.index');
         Route::put('/settings', [StoreSettingController::class, 'update'])->name('settings.update');
 
-        // TODO: Replace placeholder admin routes below in Task 8.
-        Route::view('/reports', 'placeholders.coming-soon', ['title' => 'Laporan'])->name('reports.index');
-        Route::view('/users', 'placeholders.coming-soon', ['title' => 'Pengguna'])->name('users.index');
-        Route::view('/activity-logs', 'placeholders.coming-soon', ['title' => 'Log Aktivitas'])->name('activity-logs.index');
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/pdf', [ReportController::class, 'exportPdf'])->name('reports.pdf');
+        Route::get('/reports/excel', [ReportController::class, 'exportExcel'])->name('reports.excel');
+
+        Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
+        Route::post('/users', [UserController::class, 'store'])->name('users.store');
+        Route::get('/users/{user}/edit', [UserController::class, 'edit'])->whereNumber('user')->name('users.edit');
+        Route::put('/users/{user}', [UserController::class, 'update'])->whereNumber('user')->name('users.update');
+        Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->whereNumber('user')->name('users.reset-password');
+
+        Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
     });
 });

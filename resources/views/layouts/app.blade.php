@@ -97,7 +97,7 @@
         {{-- Desktop Collapsible Sidebar (>= 1024px) --}}
         <aside
             aria-label="Navigasi samping desktop"
-            class="hidden lg:flex lg:flex-col lg:shrink-0 bg-white border-r border-slate-200 transition-[width] duration-150"
+            class="no-print hidden lg:flex lg:flex-col lg:shrink-0 bg-white border-r border-slate-200 transition-[width] duration-150"
             :class="sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'"
         >
             <div class="h-16 px-4 flex items-center justify-between border-b border-slate-200">
@@ -287,7 +287,7 @@
 
         {{-- Main Workspace Column --}}
         <div class="flex-1 min-w-0 flex flex-col">
-            <header class="sticky top-0 z-30 bg-white border-b border-slate-200">
+            <header class="no-print sticky top-0 z-30 bg-white border-b border-slate-200">
                 <div class="h-16 px-4 sm:px-6 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
                         <button
