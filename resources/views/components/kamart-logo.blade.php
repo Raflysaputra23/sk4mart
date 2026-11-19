@@ -59,7 +59,7 @@
 
     @if ($showWordmark && ! $compact)
         <div class="min-w-0">
-            <span class="block text-base font-bold tracking-tight text-slate-900 truncate">
+            <span class="block font-display text-base font-bold tracking-tight text-slate-900 truncate">
                 {{ $storeSetting->store_name }}
             </span>
             <span class="block text-xs font-medium text-slate-600 truncate">

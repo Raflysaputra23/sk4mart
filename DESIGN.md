@@ -33,7 +33,9 @@ Dokumen ini mendefinisikan arah visual, identitas merek, tipografi, palet warna,
 
 ## 4. Tipografi (`R-06`, `R-31`)
 
-- **UI Sans-Serif (`--font-sans`)**: Menggunakan tumpukan *system-ui* / *Segoe UI* / *Roboto* / *Instrument Sans* (tanpa bergantung pada font eksternal berlatensi tinggi). *Alasan*: Aplikasi berjalan di lingkungan `localhost` / jaringan lokal sekolah serta PWA offline; *system sans-serif* merender angka Rupiah dan label form secara instan, konsisten di Windows/Android, dan menghemat beban aset.
+- **Judul (`--font-display`, `font-display`)**: **Space Grotesk** (500/600/700) untuk semua `h1`-`h6`, judul halaman di topbar, dan wordmark Kamart. Dipilih pemilik proyek.
+- **UI & teks (`--font-sans`)**: **Poppins** (400/500/600/700) untuk teks isi, label form, tombol, tabel, dan angka Rupiah. Dipilih pemilik proyek.
+- **Self-hosted**: Kedua font dibundel lewat paket `@fontsource` (subset latin) dan ikut di-build Vite ke `public/build/assets`, sehingga tidak ada request ke Google Fonts dan tetap tampil saat PWA offline (service worker cache-first untuk `/build/assets/`). Fallback ke font sistem bila file belum termuat.
 - **Monospace Struk (`font-mono`)**: Dipakai khusus pada panel *Live Preview Struk* dan halaman cetak thermal (`58mm` / `80mm`) untuk mensimulasikan grid karakter tetap printer ESC/POS (`32` atau `48` kolom per baris), bukan sebagai hiasan judul halaman.
 
 ## 5. Penanda Navigasi Aktif (`R-01`, `R-24`, `R-31`, `R-39`)

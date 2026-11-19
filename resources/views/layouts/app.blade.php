@@ -321,7 +321,7 @@
                         </button>
                         @endif
 
-                        <span class="text-sm sm:text-base font-semibold text-slate-900 truncate">
+                        <span class="font-display text-sm sm:text-base font-semibold text-slate-900 truncate">
                             {{ $title }}
                         </span>
                     </div>
