@@ -706,4 +706,142 @@ class CatalogAndProductTest extends TestCase
         $this->assertStringNotContainsString('lg:col-span-2 flex', $kasirFilterSection);
         $this->assertStringContainsString('sm:col-span-2 lg:col-span-12 flex flex-wrap', $kasirFilterSection);
     }
+
+    public function test_catalog_index_guards_array_query_params_and_preserves_literal_zero_search(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $kasir = User::factory()->create(['role' => 'kasir']);
+
+        $zeroCategory = Category::create(['name' => 'Kategori 0']);
+        $otherCategory = Category::create(['name' => 'Elektronik']);
+
+        $zeroProduct = Product::create([
+            'category_id' => $zeroCategory->id,
+            'code' => '001',
+            'name' => 'Produk Nol',
+            'purchase_price' => 1000,
+            'selling_price' => 2000,
+            'stock' => 2,
+            'min_stock' => 5,
+            'unit' => 'pcs',
+            'is_active' => true,
+        ]);
+
+        $otherProduct = Product::create([
+            'category_id' => $otherCategory->id,
+            'code' => 'ABC-1',
+            'name' => 'Teh Manis',
+            'purchase_price' => 2000,
+            'selling_price' => 3500,
+            'stock' => 20,
+            'min_stock' => 5,
+            'unit' => 'botol',
+            'is_active' => true,
+        ]);
+
+        // Array query parameters must not trigger HTTP 500 Array to string conversion
+        $malformedUrls = [
+            '/products?search[]=foo',
+            '/products?q[]=foo',
+            '/products?category_id[]=1',
+            '/products?stock_status[]=low',
+            '/products?status[]=active',
+            '/products?search[]=foo&q[]=bar&category_id[]=1&stock_status[]=low&status[]=active',
+            '/products?category_id=99999999999999999999',
+        ];
+
+        foreach ($malformedUrls as $url) {
+            $this->actingAs($admin)->get($url)->assertOk();
+            $this->actingAs($kasir)->get($url)->assertOk();
+        }
+
+        $this->actingAs($admin)
+            ->get('/categories?search[]=foo')
+            ->assertOk()
+            ->assertSee('Kategori 0')
+            ->assertSee('Elektronik');
+
+        // Literal '0' search must be preserved on both /products and /categories
+        $productZeroSearch = $this->actingAs($admin)->get('/products?search=0');
+        $productZeroSearch->assertOk()
+            ->assertSee($zeroProduct->name)
+            ->assertDontSee($otherProduct->name)
+            ->assertSee('value="0"', false)
+            ->assertSee('Reset')
+            ->assertSee('search=0', false);
+
+        $categoryZeroSearch = $this->actingAs($admin)->get('/categories?search=0');
+        $categoryZeroSearch->assertOk()
+            ->assertSee('Kategori 0')
+            ->assertDontSee('Elektronik')
+            ->assertSee('value="0"', false)
+            ->assertSee('Reset');
+    }
+
+    public function test_product_store_and_update_reject_stock_and_min_stock_above_int32_max(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $category = Category::create(['name' => 'Sembako']);
+
+        $storeOverflow = $this->actingAs($admin)
+            ->from('/products/create')
+            ->post('/products', [
+                'category_id' => $category->id,
+                'code' => 'OVR-001',
+                'name' => 'Produk Overflow',
+                'purchase_price' => 1000,
+                'selling_price' => 2000,
+                'stock' => 2147483648,
+                'min_stock' => 2147483648,
+                'unit' => 'pcs',
+            ]);
+
+        $storeOverflow->assertRedirect('/products/create')
+            ->assertSessionHasErrors(['stock', 'min_stock']);
+        $this->assertDatabaseMissing('products', ['code' => 'OVR-001']);
+
+        $product = Product::create([
+            'category_id' => $category->id,
+            'code' => 'OVR-002',
+            'name' => 'Produk Aman',
+            'purchase_price' => 1000,
+            'selling_price' => 2000,
+            'stock' => 10,
+            'min_stock' => 2,
+            'unit' => 'pcs',
+            'is_active' => true,
+        ]);
+
+        $updateOverflow = $this->actingAs($admin)
+            ->from("/products/{$product->id}/edit")
+            ->put("/products/{$product->id}", [
+                'category_id' => $category->id,
+                'code' => 'OVR-002',
+                'name' => 'Produk Aman',
+                'purchase_price' => 1000,
+                'selling_price' => 2000,
+                'stock' => 2147483648,
+                'min_stock' => 2147483648,
+                'unit' => 'pcs',
+            ]);
+
+        $updateOverflow->assertRedirect("/products/{$product->id}/edit")
+            ->assertSessionHasErrors(['stock', 'min_stock']);
+
+        $product->refresh();
+        $this->assertSame(10, $product->stock);
+        $this->assertSame(2, $product->min_stock);
+    }
+
+    public function test_non_numeric_product_and_category_route_parameters_return_404(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->get('/products/abc/edit')->assertNotFound();
+        $this->actingAs($admin)->put('/products/abc', [])->assertNotFound();
+        $this->actingAs($admin)->delete('/products/abc')->assertNotFound();
+
+        $this->actingAs($admin)->put('/categories/abc', [])->assertNotFound();
+        $this->actingAs($admin)->delete('/categories/abc')->assertNotFound();
+    }
 }

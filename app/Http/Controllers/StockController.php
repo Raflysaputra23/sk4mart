@@ -62,9 +62,16 @@ class StockController extends Controller
             ])
             ->values();
 
+        $historyProductId = $activeTab === 'history' ? $productId : null;
+        $prefillProductId = $activeTab === 'in'
+            && $productId !== null
+            && $products->contains(fn (Product $product): bool => $product->id === $productId && $product->is_active)
+            ? (string) $productId
+            : '';
+
         $movements = StockMovement::query()
             ->with(['product.category', 'user'])
-            ->when($productId !== null, fn ($query) => $query->where('product_id', $productId))
+            ->when($historyProductId !== null, fn ($query) => $query->where('product_id', $historyProductId))
             ->when($type !== '', fn ($query) => $query->where('type', $type))
             ->when($startDate !== null, fn ($query) => $query->where('created_at', '>=', $startDate->copy()->startOfDay()))
             ->when($endDate !== null, fn ($query) => $query->where('created_at', '<=', $endDate->copy()->endOfDay()))
@@ -73,7 +80,7 @@ class StockController extends Controller
             ->paginate(15)
             ->appends(array_filter([
                 'tab' => 'history',
-                'product_id' => $productId !== null ? (string) $productId : null,
+                'product_id' => $historyProductId !== null ? (string) $historyProductId : null,
                 'type' => $type !== '' ? $type : null,
                 'start_date' => $startDate?->format('Y-m-d'),
                 'end_date' => $endDate?->format('Y-m-d'),
@@ -84,9 +91,10 @@ class StockController extends Controller
             'lowStockProducts' => $lowStockProducts,
             'movements' => $movements,
             'activeTab' => $activeTab,
+            'prefillProductId' => $prefillProductId,
             'quickReasons' => StockOutRequest::QUICK_REASONS,
             'filters' => [
-                'product_id' => $productId !== null ? (string) $productId : '',
+                'product_id' => $historyProductId !== null ? (string) $historyProductId : '',
                 'type' => $type,
                 'start_date' => $startDate?->format('Y-m-d') ?? '',
                 'end_date' => $endDate?->format('Y-m-d') ?? '',

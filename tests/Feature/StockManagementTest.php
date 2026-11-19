@@ -544,4 +544,142 @@ class StockManagementTest extends TestCase
             'Expected bounded query count on /stock without N+1 queries, got '.count($queries)
         );
     }
+
+    public function test_dashboard_stock_in_shortcut_preselects_active_product_without_filtering_history(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $category = Category::create(['name' => 'Minuman']);
+
+        $lowStockProduct = Product::create([
+            'category_id' => $category->id,
+            'code' => 'SHRT-001',
+            'name' => 'Air Mineral Dus',
+            'purchase_price' => 20000,
+            'selling_price' => 28000,
+            'stock' => 2,
+            'min_stock' => 5,
+            'unit' => 'dus',
+            'is_active' => true,
+        ]);
+
+        $otherProduct = Product::create([
+            'category_id' => $category->id,
+            'code' => 'SHRT-002',
+            'name' => 'Teh Gelas Karton',
+            'purchase_price' => 15000,
+            'selling_price' => 22000,
+            'stock' => 30,
+            'min_stock' => 5,
+            'unit' => 'karton',
+            'is_active' => true,
+        ]);
+
+        $inactiveProduct = Product::create([
+            'category_id' => $category->id,
+            'code' => 'SHRT-OFF',
+            'name' => 'Produk Nonaktif',
+            'purchase_price' => 5000,
+            'selling_price' => 8000,
+            'stock' => 1,
+            'min_stock' => 5,
+            'unit' => 'pcs',
+            'is_active' => false,
+        ]);
+
+        for ($i = 1; $i <= 10; $i++) {
+            StockMovement::create([
+                'product_id' => $lowStockProduct->id,
+                'user_id' => $admin->id,
+                'type' => 'in',
+                'quantity' => 1,
+                'stock_before' => $i,
+                'stock_after' => $i + 1,
+                'description' => "Mutasi Low {$i}",
+            ]);
+        }
+
+        for ($i = 1; $i <= 8; $i++) {
+            StockMovement::create([
+                'product_id' => $otherProduct->id,
+                'user_id' => $admin->id,
+                'type' => 'in',
+                'quantity' => 2,
+                'stock_before' => $i,
+                'stock_after' => $i + 2,
+                'description' => "Mutasi Other {$i}",
+            ]);
+        }
+
+        // Dashboard shortcut points to /stock?tab=in&product_id={id}
+        $dashboardResponse = $this->actingAs($admin)->get('/dashboard');
+        $dashboardResponse->assertOk()
+            ->assertSee(route('stock.index', ['tab' => 'in', 'product_id' => $lowStockProduct->id]));
+
+        // Navigating to /stock?tab=in&product_id={id} preselects the product on Barang Masuk tab
+        // and does NOT filter Riwayat Pergerakan Stok or leak product_id into pagination URLs.
+        $stockInShortcut = $this->actingAs($admin)->get("/stock?tab=in&product_id={$lowStockProduct->id}");
+        $stockInShortcut->assertOk()
+            ->assertSee("activeTab: 'in'", false)
+            ->assertSee("inProductId: '{$lowStockProduct->id}'", false)
+            ->assertSee('Riwayat Pergerakan Stok (18)')
+            ->assertSee('Mutasi Other 8')
+            ->assertDontSee('Reset Filter Riwayat')
+            ->assertSee('tab=history&amp;page=2', false)
+            ->assertDontSee("product_id={$lowStockProduct->id}", false);
+
+        // Validation error old('product_id') takes precedence over query prefill
+        $failedSubmitOther = $this->actingAs($admin)
+            ->from("/stock?tab=in&product_id={$lowStockProduct->id}")
+            ->followingRedirects()
+            ->post('/stock/in', [
+                '_stock_tab' => 'in',
+                'product_id' => $otherProduct->id,
+                'quantity' => 0,
+            ]);
+
+        $failedSubmitOther->assertOk()
+            ->assertSee("activeTab: 'in'", false)
+            ->assertSee("inProductId: '{$otherProduct->id}'", false);
+
+        $failedSubmitEmpty = $this->actingAs($admin)
+            ->from("/stock?tab=in&product_id={$lowStockProduct->id}")
+            ->followingRedirects()
+            ->post('/stock/in', [
+                '_stock_tab' => 'in',
+                'product_id' => '',
+                'quantity' => 5,
+            ]);
+
+        $failedSubmitEmpty->assertOk()
+            ->assertSee("activeTab: 'in'", false)
+            ->assertSee("inProductId: ''", false);
+
+        // Inactive or missing product_id is not preselected for Barang Masuk
+        $this->actingAs($admin)
+            ->get("/stock?tab=in&product_id={$inactiveProduct->id}")
+            ->assertOk()
+            ->assertSee("inProductId: ''", false);
+
+        $this->actingAs($admin)
+            ->get('/stock?tab=in&product_id=999999')
+            ->assertOk()
+            ->assertSee("inProductId: ''", false);
+
+        // Explicit History filtering by product_id continues to work when tab=history or tab omitted
+        $this->actingAs($admin)
+            ->get("/stock?tab=history&product_id={$lowStockProduct->id}")
+            ->assertOk()
+            ->assertSee("activeTab: 'history'", false)
+            ->assertSee("inProductId: ''", false)
+            ->assertSee('Riwayat Pergerakan Stok (10)')
+            ->assertDontSee('Mutasi Other 8');
+
+        $this->actingAs($admin)
+            ->get("/stock?product_id={$lowStockProduct->id}")
+            ->assertOk()
+            ->assertSee("activeTab: 'history'", false)
+            ->assertSee("inProductId: ''", false)
+            ->assertSee('Riwayat Pergerakan Stok (10)')
+            ->assertDontSee('Mutasi Other 8');
+    }
 }

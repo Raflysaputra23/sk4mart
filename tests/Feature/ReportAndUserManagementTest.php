@@ -490,6 +490,76 @@ class ReportAndUserManagementTest extends TestCase
             ->assertOk();
     }
 
+    public function test_users_index_displays_validation_error_banner_when_last_active_admin_toggle_is_rejected(): void
+    {
+        $soleAdmin = User::factory()->admin()->create([
+            'name' => 'Admin Terakhir',
+            'username' => 'admin_terakhir',
+            'is_active' => true,
+        ]);
+
+        // Simulate submitting the inline status toggle form directly from /users after losing the last other admin
+        $response = $this->actingAs($soleAdmin)
+            ->from(route('users.index'))
+            ->put(route('users.update', $soleAdmin), [
+                'name' => $soleAdmin->name,
+                'username' => $soleAdmin->username,
+                'email' => $soleAdmin->email,
+                'role' => 'admin',
+                'is_active' => '0',
+            ]);
+
+        $response->assertRedirect(route('users.index'))
+            ->assertSessionHasErrors('is_active');
+
+        $redirectedPage = $this->actingAs($soleAdmin)
+            ->from(route('users.index'))
+            ->followingRedirects()
+            ->put(route('users.update', $soleAdmin), [
+                'name' => $soleAdmin->name,
+                'username' => $soleAdmin->username,
+                'email' => $soleAdmin->email,
+                'role' => 'admin',
+                'is_active' => '0',
+            ]);
+
+        $redirectedPage->assertOk()
+            ->assertSee('role="alert"', false)
+            ->assertSee('Admin aktif terakhir tidak dapat dinonaktifkan atau diubah perannya menjadi Kasir.');
+
+        $soleAdmin->refresh();
+        $this->assertTrue($soleAdmin->is_active);
+        $this->assertSame('admin', $soleAdmin->role);
+    }
+
+    public function test_sales_and_sale_items_foreign_keys_have_btree_indexes(): void
+    {
+        $salesIndexes = collect(DB::select("
+            SELECT indexname, indexdef
+            FROM pg_indexes
+            WHERE schemaname = current_schema() AND tablename = 'sales'
+        "));
+
+        $saleItemsIndexes = collect(DB::select("
+            SELECT indexname, indexdef
+            FROM pg_indexes
+            WHERE schemaname = current_schema() AND tablename = 'sale_items'
+        "));
+
+        $this->assertTrue(
+            $salesIndexes->contains(fn ($idx): bool => str_contains((string) $idx->indexdef, 'USING btree (cash_shift_id)')),
+            'Expected B-tree index on sales(cash_shift_id).'
+        );
+        $this->assertTrue(
+            $saleItemsIndexes->contains(fn ($idx): bool => str_contains((string) $idx->indexdef, 'USING btree (sale_id)')),
+            'Expected B-tree index on sale_items(sale_id).'
+        );
+        $this->assertTrue(
+            $saleItemsIndexes->contains(fn ($idx): bool => str_contains((string) $idx->indexdef, 'USING btree (product_id)')),
+            'Expected B-tree index on sale_items(product_id).'
+        );
+    }
+
     private function createCompletedSale(
         User $user,
         CashShift $shift,

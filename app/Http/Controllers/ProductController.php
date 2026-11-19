@@ -18,11 +18,24 @@ class ProductController extends Controller
         $user = $request->user();
         $isAdmin = $user->isAdmin();
 
-        $search = trim((string) $request->input('search', $request->input('q', '')));
+        $search = $this->safeQueryString($request, 'search');
+        if ($search === '') {
+            $search = $this->safeQueryString($request, 'q');
+        }
         $escapedSearch = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
-        $categoryId = $request->input('category_id');
-        $stockStatus = (string) $request->input('stock_status', '');
-        $status = $isAdmin ? (string) $request->input('status', 'all') : 'active';
+
+        $categoryIdRaw = $this->safeQueryString($request, 'category_id');
+        $categoryId = ctype_digit($categoryIdRaw) && (int) $categoryIdRaw > 0 && (int) $categoryIdRaw <= 2147483647
+            ? (int) $categoryIdRaw
+            : null;
+
+        $stockStatusRaw = $this->safeQueryString($request, 'stock_status');
+        $stockStatus = in_array($stockStatusRaw, ['low', 'out'], true) ? $stockStatusRaw : '';
+
+        $statusRaw = $this->safeQueryString($request, 'status');
+        $status = $isAdmin
+            ? (in_array($statusRaw, ['all', 'active', 'inactive'], true) ? $statusRaw : 'all')
+            : 'active';
 
         $productsQuery = Product::query()
             ->with('category')
@@ -35,13 +48,19 @@ class ProductController extends Controller
                         ->orWhere('code', 'ilike', "%{$escapedSearch}%");
                 });
             })
-            ->when(is_numeric($categoryId) && (int) $categoryId > 0, fn ($query) => $query->where('category_id', (int) $categoryId))
+            ->when($categoryId !== null, fn ($query) => $query->where('category_id', $categoryId))
             ->when($stockStatus === 'low', fn ($query) => $query->active()->whereColumn('stock', '<=', 'min_stock'))
             ->when($stockStatus === 'out', fn ($query) => $query->where('stock', 0))
             ->orderByDesc('is_active')
             ->orderBy('name');
 
-        $products = $productsQuery->paginate(12)->withQueryString();
+        $products = $productsQuery->paginate(12)->appends(array_filter([
+            'search' => $search !== '' ? $search : null,
+            'category_id' => $categoryId !== null ? (string) $categoryId : null,
+            'stock_status' => $stockStatus !== '' ? $stockStatus : null,
+            'status' => $isAdmin && $status !== 'all' ? $status : null,
+        ], fn ($value): bool => $value !== null));
+
         $categories = Category::query()->orderBy('name')->get();
 
         $activeCount = Product::query()->active()->count();
@@ -54,7 +73,7 @@ class ProductController extends Controller
             'isAdmin' => $isAdmin,
             'filters' => [
                 'search' => $search,
-                'category_id' => $categoryId ? (string) $categoryId : '',
+                'category_id' => $categoryId !== null ? (string) $categoryId : '',
                 'stock_status' => $stockStatus,
                 'status' => $status,
             ],
@@ -129,5 +148,16 @@ class ProductController extends Controller
         return redirect()
             ->route('products.index')
             ->with('success', $message);
+    }
+
+    private function safeQueryString(Request $request, string $key): string
+    {
+        $value = $request->query($key);
+
+        if (! is_scalar($value)) {
+            return '';
+        }
+
+        return trim((string) $value);
     }
 }

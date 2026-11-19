@@ -54,8 +54,8 @@ class StoreProductRequest extends FormRequest
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'purchase_price' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
             'selling_price' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
-            'stock' => array_merge($inventoryPresence, ['integer', 'min:0']),
-            'min_stock' => array_merge($inventoryPresence, ['integer', 'min:0']),
+            'stock' => array_merge($inventoryPresence, ['integer', 'min:0', 'max:2147483647']),
+            'min_stock' => array_merge($inventoryPresence, ['integer', 'min:0', 'max:2147483647']),
             'unit' => ['required', 'string', 'max:20'],
             'is_active' => ['sometimes', 'boolean'],
         ];
@@ -86,9 +86,11 @@ class StoreProductRequest extends FormRequest
             'stock.required' => 'Stok wajib diisi.',
             'stock.integer' => 'Stok harus berupa bilangan bulat.',
             'stock.min' => 'Stok tidak boleh bernilai negatif.',
+            'stock.max' => 'Stok melebihi batas maksimum (2.147.483.647).',
             'min_stock.required' => 'Stok minimum wajib diisi.',
             'min_stock.integer' => 'Stok minimum harus berupa bilangan bulat.',
             'min_stock.min' => 'Stok minimum tidak boleh bernilai negatif.',
+            'min_stock.max' => 'Stok minimum melebihi batas maksimum (2.147.483.647).',
             'unit.required' => 'Satuan produk wajib diisi.',
             'unit.max' => 'Satuan produk maksimal 20 karakter.',
         ];

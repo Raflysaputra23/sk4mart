@@ -1,5 +1,9 @@
 @php
     $oldTab = old('_stock_tab');
+    $oldInProductId = old('product_id');
+    $initialInProductId = $oldTab === 'in'
+        ? (is_scalar($oldInProductId) ? (string) $oldInProductId : '')
+        : ($prefillProductId ?? '');
     $hasActiveHistoryFilter = $filters['product_id'] !== ''
         || $filters['type'] !== ''
         || $filters['start_date'] !== ''
@@ -40,7 +44,7 @@
             activeTab: @js($activeTab),
             lowStockExpanded: {{ $lowStockProducts->count() <= 8 ? 'true' : 'false' }},
             productsMap: @js($productIndexMap),
-            inProductId: @js($oldTab === 'in' ? (string) old('product_id', '') : ''),
+            inProductId: @js($initialInProductId),
             inQuantity: @js($oldTab === 'in' ? (string) old('quantity', '1') : '1'),
             outProductId: @js($oldTab === 'out' ? (string) old('product_id', '') : ''),
             outQuantity: @js($oldTab === 'out' ? (string) old('quantity', '1') : '1'),
@@ -357,7 +361,7 @@
                                     @foreach ($products as $product)
                                         <option
                                             value="{{ $product->id }}"
-                                            {{ $oldTab === 'in' && (string) old('product_id') === (string) $product->id ? 'selected' : '' }}
+                                            {{ $initialInProductId === (string) $product->id ? 'selected' : '' }}
                                         >
                                             {{ $product->name }} ({{ $product->code }}) - Stok: {{ $product->stock }} {{ $product->unit }}{{ ! $product->is_active ? ' [Nonaktif]' : '' }}
                                         </option>

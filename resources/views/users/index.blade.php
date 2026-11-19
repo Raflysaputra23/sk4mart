@@ -45,6 +45,17 @@
             </div>
         </section>
 
+        @if ($errors->any())
+            <div role="alert" class="rounded-2xl border border-red-300 bg-[#FEE2E2] p-4 space-y-1 text-sm text-[#991B1B]">
+                <p class="font-bold">Perubahan status atau data pengguna belum dapat disimpan:</p>
+                <ul class="list-disc pl-5 space-y-0.5 text-xs font-medium">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         {{-- Filter Bar --}}
         <section aria-label="Filter pengguna" class="bg-white border border-slate-200 rounded-2xl p-5">
             <form method="GET" action="{{ route('users.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">

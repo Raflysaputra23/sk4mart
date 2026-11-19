@@ -15,7 +15,7 @@ class CategoryController extends Controller
 {
     public function index(Request $request): View
     {
-        $search = trim((string) $request->input('search', ''));
+        $search = $this->safeQueryString($request, 'search');
         $escapedSearch = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
 
         $categories = Category::query()
@@ -25,7 +25,9 @@ class CategoryController extends Controller
             })
             ->orderBy('name')
             ->paginate(15)
-            ->withQueryString();
+            ->appends(array_filter([
+                'search' => $search !== '' ? $search : null,
+            ], fn ($value): bool => $value !== null));
 
         return view('categories.index', [
             'categories' => $categories,
@@ -93,5 +95,16 @@ class CategoryController extends Controller
         return redirect()
             ->route('categories.index')
             ->with('success', "Kategori \"{$categoryName}\" berhasil dihapus.");
+    }
+
+    private function safeQueryString(Request $request, string $key): string
+    {
+        $value = $request->query($key);
+
+        if (! is_scalar($value)) {
+            return '';
+        }
+
+        return trim((string) $value);
     }
 }

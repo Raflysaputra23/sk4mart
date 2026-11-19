@@ -85,7 +85,11 @@
                 </span>
 
                 <a
-                    href="{{ route('products.index', array_filter(['stock_status' => $filters['stock_status'] === 'low' ? null : 'low', 'category_id' => $filters['category_id'] ?: null, 'search' => $filters['search'] ?: null])) }}"
+                    href="{{ route('products.index', array_filter([
+                        'stock_status' => $filters['stock_status'] === 'low' ? null : 'low',
+                        'category_id' => $filters['category_id'] !== '' ? $filters['category_id'] : null,
+                        'search' => $filters['search'] !== '' ? $filters['search'] : null,
+                    ], fn ($value): bool => $value !== null)) }}"
                     class="inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border text-xs font-semibold transition-colors {{ $stats['low_stock'] > 0 ? 'bg-[#FEF3C7] border-amber-300 text-[#92400E] hover:bg-amber-100' : 'bg-[#DCFCE7] border-emerald-200 text-[#166534] hover:bg-emerald-100' }}"
                 >
                     <span class="w-2 h-2 rounded-full {{ $stats['low_stock'] > 0 ? 'bg-[#D97706]' : 'bg-[#16A34A]' }}" aria-hidden="true"></span>
