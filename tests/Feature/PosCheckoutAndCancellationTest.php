@@ -683,4 +683,82 @@ class PosCheckoutAndCancellationTest extends TestCase
         $this->assertStringNotContainsString("\u{2014}", $posHtml);
         $this->assertLessThanOrEqual(15, count($posQueries));
     }
+
+    public function test_cash_and_opening_cash_inputs_use_decimal_step_and_accept_non_hundred_amounts(): void
+    {
+        $kasir = User::factory()->create(['role' => 'kasir', 'name' => 'Kasir Pecahan']);
+        $category = Category::create(['name' => 'Alat Tulis']);
+        $penghapus = Product::create([
+            'category_id' => $category->id,
+            'code' => 'ATK-355',
+            'name' => 'Penghapus Karet',
+            'purchase_price' => 2000,
+            'selling_price' => 3550.25,
+            'stock' => 10,
+            'min_stock' => 2,
+            'unit' => 'pcs',
+            'is_active' => true,
+        ]);
+
+        // /pos inputs must use step="0.01" (not step="100") so non-multiple-of-100 and decimal Rupiah values submit cleanly
+        $posHtml = $this->actingAs($kasir)->get('/pos')->assertOk()->getContent();
+        $this->assertStringNotContainsString('step="100"', $posHtml);
+        $this->assertMatchesRegularExpression('/id="pos-opening-cash"[^>]*step="0\.01"/s', $posHtml);
+        $this->assertMatchesRegularExpression('/id="pos-cash-tendered"[^>]*step="0\.01"/s', $posHtml);
+
+        // Opening shift with non-100-multiple amount succeeds
+        $this->actingAs($kasir)
+            ->from('/pos')
+            ->post(route('shifts.open'), [
+                'opening_cash' => 1234.50,
+                'redirect_to' => 'pos',
+            ])
+            ->assertRedirect('/pos');
+
+        $shift = app(ShiftService::class)->getActiveShift($kasir);
+        $this->assertNotNull($shift);
+        $this->assertEquals(1234.50, (float) $shift->opening_cash);
+
+        // Create pending sale with non-100-multiple total (3550.25)
+        $pendingSale = app(SaleService::class)->createPendingCheckout($kasir, $shift, [
+            ['product_id' => $penghapus->id, 'quantity' => 1],
+        ], 'cash');
+
+        // /transactions/{sale} cash input must also use step="0.01" (not step="100")
+        $showHtml = $this->actingAs($kasir)->get(route('transactions.show', $pendingSale))->assertOk()->getContent();
+        $this->assertStringNotContainsString('step="100"', $showHtml);
+        $this->assertMatchesRegularExpression('/id="detail-amount-paid"[^>]*step="0\.01"/s', $showHtml);
+
+        // Submitting exact "Uang Pas" non-100-multiple cash payment via web form succeeds
+        $this->actingAs($kasir)
+            ->from(route('transactions.show', $pendingSale))
+            ->post(route('transactions.confirm-payment', $pendingSale), [
+                'method' => 'cash',
+                'amount_paid' => 3550.25,
+            ])
+            ->assertRedirect(route('transactions.show', $pendingSale))
+            ->assertSessionHas('success');
+
+        $completedSale = $pendingSale->fresh('payment');
+        $this->assertSame('completed', $completedSale->status);
+        $this->assertSame('paid', $completedSale->payment->payment_status);
+        $this->assertEquals(3550.25, (float) $completedSale->payment->amount_paid);
+        $this->assertEquals(0.0, (float) $completedSale->payment->change_amount);
+        $this->assertSame(9, $penghapus->fresh()->stock);
+
+        // Also verify non-100-multiple cash payment with non-100-multiple change via POS JSON endpoint
+        $secondSale = app(SaleService::class)->createPendingCheckout($kasir, $shift, [
+            ['product_id' => $penghapus->id, 'quantity' => 1],
+        ], 'cash');
+
+        $this->actingAs($kasir)
+            ->postJson("/pos/sales/{$secondSale->id}/confirm-payment", [
+                'method' => 'cash',
+                'amount_paid' => 4000.75,
+            ])
+            ->assertOk()
+            ->assertJsonPath('sale.status', 'completed')
+            ->assertJsonPath('sale.payment.amount_paid', 4000.75)
+            ->assertJsonPath('sale.payment.change_amount', 450.5);
+    }
 }

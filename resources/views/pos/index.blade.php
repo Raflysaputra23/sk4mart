@@ -356,7 +356,7 @@
                             type="number"
                             name="opening_cash"
                             min="0"
-                            step="100"
+                            step="0.01"
                             required
                             value="{{ old('opening_cash', '0') }}"
                             class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
@@ -476,7 +476,7 @@
                             x-ref="cashTenderedInput"
                             type="number"
                             min="0"
-                            step="100"
+                            step="0.01"
                             x-model="amountPaidInput"
                             placeholder="Masukkan nominal uang dari pembeli"
                             class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-base font-semibold text-slate-900"

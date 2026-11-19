@@ -291,7 +291,7 @@
                                                 type="number"
                                                 name="amount_paid"
                                                 min="0"
-                                                step="100"
+                                                step="0.01"
                                                 x-model="amountPaid"
                                                 :required="method === 'cash'"
                                                 placeholder="Masukkan nominal bayar"
