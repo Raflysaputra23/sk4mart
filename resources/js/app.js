@@ -2,9 +2,11 @@ import './bootstrap';
 import Alpine from 'alpinejs';
 import Chart from 'chart.js/auto';
 import { initPwa } from './pwa';
+import { createPosTerminal } from './pos-terminal';
 
 window.Alpine = Alpine;
 window.Chart = Chart;
+window.kamartPosTerminal = createPosTerminal;
 
 window.kamartShell = function kamartShell() {
     let savedCollapsed = false;

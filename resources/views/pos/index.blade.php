@@ -1,0 +1,725 @@
+@php
+    $hasOpenShift = $activeShift !== null;
+    $qrisImageUrl = $storeSetting->qrisImageUrl();
+    $posConfig = [
+        'products' => $productsPayload,
+        'pendingSales' => $pendingPayload,
+        'hasOpenShift' => $hasOpenShift,
+        'autoPromptShift' => ! $hasOpenShift,
+        'qrisImageUrl' => $qrisImageUrl,
+        'routes' => [
+            'products' => route('pos.products'),
+            'pending' => route('pos.pending'),
+            'checkout' => route('pos.checkout'),
+            'confirmTemplate' => str_replace('999999', '__ID__', route('pos.sales.confirm-payment', ['sale' => 999999])),
+            'cancelPendingTemplate' => str_replace('999999', '__ID__', route('pos.sales.cancel-pending', ['sale' => 999999])),
+        ],
+    ];
+@endphp
+
+<x-layouts.app title="Kasir (POS)">
+    <div
+        class="space-y-5 pb-24 lg:pb-0"
+        x-data="kamartPosTerminal(@js($posConfig))"
+        @keydown.escape.window="handleEscape()"
+    >
+        {{-- Top POS Header & Shift Status --}}
+        <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="min-w-0">
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Kasir (POS)</h1>
+                    <p class="mt-0.5 text-sm text-slate-600">
+                        Tambah barang ke keranjang, buat pesanan pending, lalu konfirmasi lunas Tunai atau QRIS.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    @if ($hasOpenShift)
+                        <a
+                            href="{{ route('shifts.index') }}"
+                            class="inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl border border-emerald-300 bg-[#DCFCE7] hover:bg-emerald-100 text-[#166534] text-xs font-semibold"
+                        >
+                            <span class="w-2 h-2 rounded-full bg-[#16A34A]" aria-hidden="true"></span>
+                            <span>Shift #{{ $activeShift->id }} Aktif</span>
+                        </a>
+                    @else
+                        <button
+                            type="button"
+                            @click="openShiftModal($el)"
+                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                        >
+                            Buka Shift Kasir
+                        </button>
+                    @endif
+
+                    <a
+                        href="{{ route('transactions.index') }}"
+                        class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold"
+                    >
+                        Riwayat Transaksi
+                    </a>
+                </div>
+            </div>
+
+            @if (! $hasOpenShift)
+                <div role="alert" class="mt-4 rounded-xl border border-amber-300 bg-[#FEF3C7] px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold text-[#92400E]">Shift kasir belum dibuka</p>
+                        <p class="text-xs text-[#92400E]">Buka shift kasir terlebih dahulu dengan mengisi modal awal laci sebelum mencatat penjualan.</p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="openShiftModal($el)"
+                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-xs font-semibold shrink-0"
+                    >
+                        Buka Shift Sekarang
+                    </button>
+                </div>
+            @endif
+        </section>
+
+        {{-- Split-Screen Desktop Layout (>= 1024px) --}}
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {{-- Left Catalog Column --}}
+            <section aria-label="Katalog produk POS" class="lg:col-span-7 xl:col-span-8 min-w-0 space-y-4">
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-end gap-2.5">
+                        <div class="flex-1 min-w-0">
+                            <label for="pos-search-input" class="block text-xs font-semibold text-slate-700 mb-1">
+                                Cari Produk (Nama atau Kode / Tekan Enter untuk SKU persis)
+                            </label>
+                            <input
+                                id="pos-search-input"
+                                x-ref="posSearchInput"
+                                type="text"
+                                x-model="search"
+                                @keydown.enter.prevent="handleSearchEnter()"
+                                placeholder="Ketik nama produk atau kode SKU..."
+                                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500"
+                            >
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button
+                                type="button"
+                                x-show="search !== '' || selectedCategoryId !== 'all'"
+                                x-cloak
+                                @click="search = ''; selectedCategoryId = 'all'"
+                                class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold"
+                            >
+                                Reset
+                            </button>
+
+                            <button
+                                type="button"
+                                @click="refreshProducts()"
+                                :disabled="productsLoading"
+                                class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold"
+                            >
+                                <span x-show="!productsLoading">Muat Ulang</span>
+                                <span x-show="productsLoading" x-cloak>Memuat...</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- Category Filter Pills --}}
+                    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter kategori produk">
+                        <button
+                            type="button"
+                            @click="selectedCategoryId = 'all'"
+                            class="min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors"
+                            :class="selectedCategoryId === 'all' ? 'border-[#0072CE] bg-[#0072CE] text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'"
+                        >
+                            Semua Kategori
+                        </button>
+                        @foreach ($categories as $category)
+                            <button
+                                type="button"
+                                @click="selectedCategoryId = '{{ $category->id }}'"
+                                class="min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors"
+                                :class="selectedCategoryId === '{{ $category->id }}' ? 'border-[#0072CE] bg-[#0072CE] text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'"
+                            >
+                                {{ $category->name }}
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+
+                {{-- Loading / Error / Empty States --}}
+                <div
+                    x-show="productsLoading"
+                    x-cloak
+                    role="status"
+                    class="rounded-xl border border-blue-200 bg-[#EFF6FF] px-4 py-3 text-xs font-semibold text-[#005BA6]"
+                >
+                    Memuat katalog produk terbaru...
+                </div>
+
+                <template x-if="productsError !== ''">
+                    <div role="alert" class="rounded-xl border border-red-300 bg-[#FEE2E2] p-4 flex flex-wrap items-center justify-between gap-3">
+                        <p class="text-sm font-medium text-[#991B1B]" x-text="productsError"></p>
+                        <button
+                            type="button"
+                            @click="refreshProducts()"
+                            class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg bg-[#DC2626] text-white text-xs font-semibold"
+                        >
+                            Coba Lagi
+                        </button>
+                    </div>
+                </template>
+
+                <template x-if="!productsLoading && filteredProducts().length === 0">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center">
+                        <p class="text-base font-bold text-slate-900">Tidak ada produk aktif ditemukan</p>
+                        <p class="mt-1 text-sm text-slate-600">
+                            Ubah kata kunci pencarian atau pilih kategori lain untuk melihat produk yang tersedia.
+                        </p>
+                        <button
+                            type="button"
+                            @click="search = ''; selectedCategoryId = 'all'"
+                            class="mt-4 inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                        >
+                            Tampilkan Semua Produk
+                        </button>
+                    </div>
+                </template>
+
+                {{-- Product Grid --}}
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                    <template x-for="product in filteredProducts()" :key="product.id">
+                        <button
+                            type="button"
+                            @click="addToCart(product, $el)"
+                            :disabled="product.stock <= 0"
+                            class="group text-left bg-white border border-slate-200 rounded-2xl p-3.5 transition-colors flex flex-col justify-between gap-3 min-w-0 min-h-[44px]"
+                            :class="product.stock <= 0 ? 'opacity-65 bg-slate-50 border-slate-200' : 'hover:border-[#0072CE] hover:bg-[#EFF6FF]/40'"
+                        >
+                            <div class="flex items-start gap-3 min-w-0 w-full">
+                                <template x-if="product.image_url">
+                                    <img
+                                        :src="product.image_url"
+                                        :alt="product.name"
+                                        width="48"
+                                        height="48"
+                                        class="w-12 h-12 rounded-xl object-cover border border-slate-200 bg-white shrink-0"
+                                    >
+                                </template>
+                                <template x-if="!product.image_url">
+                                    <div
+                                        class="w-12 h-12 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] text-[#005BA6] flex items-center justify-center text-sm font-bold shrink-0"
+                                        aria-hidden="true"
+                                        x-text="productInitials(product)"
+                                    ></div>
+                                </template>
+
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-start justify-between gap-1.5">
+                                        <p class="text-sm font-bold text-slate-900 line-clamp-2" x-text="product.name"></p>
+                                        <template x-if="cartQtyFor(product.id) > 0">
+                                            <span
+                                                class="px-2 py-0.5 rounded-full bg-[#0072CE] text-white text-xs font-bold shrink-0"
+                                                x-text="cartQtyFor(product.id) + 'x'"
+                                            ></span>
+                                        </template>
+                                    </div>
+                                    <p class="mt-0.5 text-xs text-slate-600 truncate">
+                                        <span x-text="product.code"></span>
+                                        <span> | </span>
+                                        <span x-text="product.category_name"></span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 w-full">
+                                <span class="text-sm font-bold text-[#005BA6]" x-text="formatRupiah(product.selling_price)"></span>
+                                <span
+                                    class="px-2 py-0.5 rounded-md border text-[11px] font-semibold shrink-0"
+                                    :class="product.stock <= 0
+                                        ? 'border-red-300 bg-[#FEE2E2] text-[#991B1B]'
+                                        : (product.is_low_stock
+                                            ? 'border-amber-300 bg-[#FEF3C7] text-[#92400E]'
+                                            : 'border-emerald-200 bg-[#DCFCE7] text-[#166534]')"
+                                    x-text="product.stock <= 0 ? 'Stok Habis' : ('Stok: ' + product.stock + ' ' + product.unit)"
+                                ></span>
+                            </div>
+                        </button>
+                    </template>
+                </div>
+            </section>
+
+            {{-- Desktop Sticky Cart & Pending Panel (>= 1024px) --}}
+            <aside aria-label="Keranjang belanja dan antrean pending" class="hidden lg:block lg:col-span-5 xl:col-span-4 lg:sticky lg:top-20 min-w-0">
+                @include('pos._cart-panel', ['isMobileDrawer' => false])
+            </aside>
+        </div>
+
+        {{-- Mobile Bottom Sticky Bar (< 1024px) --}}
+        <div class="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-slate-200 px-4 py-3 shadow-lg">
+            <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-xs font-medium text-slate-600">
+                        <span x-text="cartCount()">0</span> item di keranjang
+                        <template x-if="pendingSales.length > 0">
+                            <span> | <span x-text="pendingSales.length"></span> pending</span>
+                        </template>
+                    </p>
+                    <p class="text-base font-bold text-slate-900 truncate" x-text="formatRupiah(cartTotal())">Rp 0</p>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <button
+                        type="button"
+                        @click="rightTab = 'pending'; mobileDrawerOpen = true"
+                        x-show="pendingSales.length > 0"
+                        x-cloak
+                        class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl border border-amber-300 bg-[#FEF3C7] text-[#92400E] text-xs font-semibold"
+                    >
+                        Pending (<span x-text="pendingSales.length"></span>)
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="rightTab = 'cart'; mobileDrawerOpen = true"
+                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                    >
+                        Lihat Keranjang
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {{-- Mobile Slide-Up Cart & Pending Drawer (< 1024px) --}}
+        <div
+            x-show="mobileDrawerOpen"
+            x-cloak
+            role="dialog"
+            aria-modal="true"
+            aria-label="Keranjang belanja seluler"
+            class="lg:hidden fixed inset-0 z-40 flex items-end"
+        >
+            <div class="fixed inset-0 bg-slate-900/50" @click="mobileDrawerOpen = false" aria-hidden="true"></div>
+            <div class="relative z-10 w-full max-h-[88dvh] overflow-y-auto rounded-t-2xl bg-white border-t border-slate-200 p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-base font-bold text-slate-900">Keranjang &amp; Antrean</h2>
+                    <button
+                        type="button"
+                        @click="mobileDrawerOpen = false"
+                        class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold"
+                    >
+                        Tutup
+                    </button>
+                </div>
+
+                @include('pos._cart-panel', ['isMobileDrawer' => true])
+            </div>
+        </div>
+
+        {{-- Open Shift Modal --}}
+        <div
+            x-show="openShiftModalOpen"
+            x-cloak
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="open-shift-modal-title"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        >
+            <div class="fixed inset-0 bg-slate-900/50" @click="closeShiftModal()" aria-hidden="true"></div>
+            <div class="relative z-10 w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-xl p-5 sm:p-6 space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h2 id="open-shift-modal-title" class="text-lg font-bold text-slate-900">Buka Shift Kasir</h2>
+                        <p class="mt-1 text-xs text-slate-600">
+                            Masukkan modal awal uang tunai di laci kasir (boleh diisi Rp 0) untuk memulai transaksi POS.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="closeShiftModal()"
+                        aria-label="Tutup dialog buka shift"
+                        class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 text-sm font-semibold"
+                    >
+                        Tutup
+                    </button>
+                </div>
+
+                <form method="POST" action="{{ route('shifts.open') }}" class="space-y-4">
+                    @csrf
+                    <input type="hidden" name="redirect_to" value="pos">
+
+                    <div>
+                        <label for="pos-opening-cash" class="block text-sm font-semibold text-slate-900 mb-1">
+                            Modal Awal Kas (Rp)
+                        </label>
+                        <input
+                            id="pos-opening-cash"
+                            x-ref="shiftOpeningCashInput"
+                            type="number"
+                            name="opening_cash"
+                            min="0"
+                            step="100"
+                            required
+                            value="{{ old('opening_cash', '0') }}"
+                            class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                        >
+                        @error('opening_cash')
+                            <p class="mt-1 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="pos-opening-notes" class="block text-sm font-semibold text-slate-900 mb-1">
+                            Catatan Shift (Opsional)
+                        </label>
+                        <textarea
+                            id="pos-opening-notes"
+                            name="notes"
+                            rows="2"
+                            maxlength="1000"
+                            placeholder="Contoh: Shift pagi laci kasir siap"
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                        >{{ old('notes') }}</textarea>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+                        <button
+                            type="button"
+                            @click="closeShiftModal()"
+                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold"
+                        >
+                            Nanti Saja
+                        </button>
+                        <button
+                            type="submit"
+                            class="inline-flex items-center justify-center min-h-[44px] px-5 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                        >
+                            Mulai Shift
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- Stage 2 Payment Confirmation Modal --}}
+        <div
+            x-show="paymentModalOpen && activePendingSale !== null"
+            x-cloak
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="payment-modal-title"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        >
+            <div class="fixed inset-0 bg-slate-900/50" @click="closePaymentModal()" aria-hidden="true"></div>
+            <div class="relative z-10 w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-xl p-5 sm:p-6 space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md border border-amber-300 bg-[#FEF3C7] text-[#92400E] text-xs font-semibold">
+                            Menunggu Pembayaran
+                        </span>
+                        <h2 id="payment-modal-title" class="mt-1.5 text-lg font-bold text-slate-900">
+                            Konfirmasi Pembayaran <span x-text="activePendingSale ? activePendingSale.invoice_number : ''"></span>
+                        </h2>
+                    </div>
+                    <button
+                        type="button"
+                        @click="closePaymentModal()"
+                        aria-label="Tutup modal pembayaran"
+                        class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-semibold"
+                    >
+                        Tutup
+                    </button>
+                </div>
+
+                {{-- Order Summary --}}
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
+                    <div class="max-h-36 overflow-y-auto space-y-1 text-xs text-slate-700">
+                        <template x-for="line in (activePendingSale ? activePendingSale.items : [])" :key="line.id">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="truncate" x-text="line.quantity + 'x ' + line.product_name"></span>
+                                <span class="font-semibold shrink-0" x-text="formatRupiah(line.subtotal)"></span>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+                        <span class="text-sm font-semibold text-slate-700">Total Tagihan</span>
+                        <span class="text-xl font-bold text-[#005BA6]" x-text="formatRupiah(activePendingSale ? activePendingSale.total_amount : 0)"></span>
+                    </div>
+                </div>
+
+                {{-- Method Switch --}}
+                <div class="grid grid-cols-2 gap-2">
+                    <button
+                        type="button"
+                        @click="paymentMethod = 'cash'; paymentError = ''"
+                        class="min-h-[44px] px-3 py-2 rounded-xl border text-sm font-semibold transition-colors"
+                        :class="paymentMethod === 'cash' ? 'border-[#0072CE] bg-[#EFF6FF] text-[#005BA6]' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
+                    >
+                        Pembayaran Tunai
+                    </button>
+                    <button
+                        type="button"
+                        @click="paymentMethod = 'qris'; paymentError = ''"
+                        class="min-h-[44px] px-3 py-2 rounded-xl border text-sm font-semibold transition-colors"
+                        :class="paymentMethod === 'qris' ? 'border-[#0072CE] bg-[#EFF6FF] text-[#005BA6]' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
+                    >
+                        Pembayaran QRIS
+                    </button>
+                </div>
+
+                {{-- Cash Inputs --}}
+                <div x-show="paymentMethod === 'cash'" class="space-y-3">
+                    <div>
+                        <label for="pos-cash-tendered" class="block text-sm font-semibold text-slate-900 mb-1">
+                            Uang Tunai Diterima (Rp)
+                        </label>
+                        <input
+                            id="pos-cash-tendered"
+                            x-ref="cashTenderedInput"
+                            type="number"
+                            min="0"
+                            step="100"
+                            x-model="amountPaidInput"
+                            placeholder="Masukkan nominal uang dari pembeli"
+                            class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-base font-semibold text-slate-900"
+                        >
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                        <button
+                            type="button"
+                            @click="setExactCash()"
+                            class="min-h-[44px] px-3 py-1.5 rounded-lg border border-blue-200 bg-[#EFF6FF] hover:bg-blue-100 text-[#005BA6] text-xs font-semibold"
+                        >
+                            Uang Pas
+                        </button>
+                        @foreach ([10000, 20000, 50000, 100000] as $denom)
+                            <button
+                                type="button"
+                                @click="setQuickCash({{ $denom }})"
+                                class="min-h-[44px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold"
+                            >
+                                Rp {{ number_format($denom, 0, ',', '.') }}
+                            </button>
+                        @endforeach
+                    </div>
+
+                    <div
+                        class="rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2 text-sm font-semibold"
+                        :class="isCashInsufficient() ? 'border-amber-300 bg-[#FEF3C7] text-[#92400E]' : 'border-emerald-200 bg-[#DCFCE7] text-[#166534]'"
+                    >
+                        <span x-text="isCashInsufficient() ? 'Status Tunai' : 'Kembalian'"></span>
+                        <span x-text="isCashInsufficient() ? 'Nominal belum cukup' : formatRupiah(cashChangeAmount())"></span>
+                    </div>
+                </div>
+
+                {{-- QRIS Panel --}}
+                <div x-show="paymentMethod === 'qris'" x-cloak class="space-y-3">
+                    @if ($qrisImageUrl)
+                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center space-y-2">
+                            <p class="text-xs font-semibold text-slate-700">Tunjukkan kode QRIS statis {{ $storeSetting->store_name }} ke pembeli</p>
+                            <img
+                                src="{{ $qrisImageUrl }}"
+                                alt="Kode QRIS {{ $storeSetting->store_name }}"
+                                width="220"
+                                height="220"
+                                class="mx-auto w-52 h-52 object-contain rounded-xl border border-slate-200 bg-white p-2"
+                            >
+                        </div>
+                    @else
+                        <div class="rounded-xl border border-amber-300 bg-[#FEF3C7] p-3.5 text-xs font-medium text-[#92400E]">
+                            Gambar QRIS statis toko belum diunggah oleh Admin di menu Pengaturan Toko. Pastikan dana mutasi QRIS benar-benar masuk sebelum menekan Konfirmasi Lunas.
+                        </div>
+                    @endif
+
+                    <div>
+                        <label for="pos-qris-reference" class="block text-sm font-semibold text-slate-900 mb-1">
+                            Nomor Referensi / RRN (Opsional)
+                        </label>
+                        <input
+                            id="pos-qris-reference"
+                            type="text"
+                            maxlength="100"
+                            x-model="referenceNumber"
+                            placeholder="Contoh: RRN 1234567890"
+                            class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                        >
+                    </div>
+                </div>
+
+                <template x-if="paymentError !== ''">
+                    <div role="alert" class="rounded-xl border border-red-300 bg-[#FEE2E2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]">
+                        <span x-text="paymentError"></span>
+                    </div>
+                </template>
+
+                <div class="pt-2 flex flex-col sm:flex-row sm:flex-wrap gap-2">
+                    <button
+                        type="button"
+                        x-ref="confirmPaymentBtn"
+                        @click="confirmPayment()"
+                        :disabled="paymentLoading || (paymentMethod === 'cash' && isCashInsufficient())"
+                        class="flex-1 inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl bg-[#15803D] hover:bg-[#166534] disabled:opacity-50 text-white text-sm font-semibold"
+                    >
+                        <span x-show="!paymentLoading">Konfirmasi Lunas</span>
+                        <span x-show="paymentLoading" x-cloak>Memproses...</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="holdPendingAndClose()"
+                        :disabled="paymentLoading"
+                        class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold"
+                    >
+                        Simpan Antrean Pending
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="openCancelModal(activePendingSale, $el)"
+                        :disabled="paymentLoading"
+                        class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2.5 rounded-xl border border-red-300 bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold"
+                    >
+                        Batalkan
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {{-- Cancel Pending Modal --}}
+        <div
+            x-show="cancelModalOpen && cancelTargetSale !== null"
+            x-cloak
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cancel-pending-modal-title"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        >
+            <div class="fixed inset-0 bg-slate-900/50" @click="closeCancelModal()" aria-hidden="true"></div>
+            <div class="relative z-10 w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-xl p-5 sm:p-6 space-y-4">
+                <div>
+                    <h2 id="cancel-pending-modal-title" class="text-lg font-bold text-slate-900">
+                        Batalkan Pesanan <span x-text="cancelTargetSale ? cancelTargetSale.invoice_number : ''"></span>
+                    </h2>
+                    <p class="mt-1 text-xs text-slate-600">
+                        Pesanan berstatus pending belum memotong stok produk. Masukkan alasan pembatalan untuk catatan audit.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    @foreach (['Pembeli batal membeli', 'Salah pilih barang', 'Ubah metode transaksi'] as $quickCancelReason)
+                        <button
+                            type="button"
+                            @click="cancelReason = '{{ $quickCancelReason }}'"
+                            class="min-h-[44px] px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-medium"
+                        >
+                            {{ $quickCancelReason }}
+                        </button>
+                    @endforeach
+                </div>
+
+                <div>
+                    <label for="pos-cancel-reason" class="block text-sm font-semibold text-slate-900 mb-1">
+                        Alasan Pembatalan
+                    </label>
+                    <textarea
+                        id="pos-cancel-reason"
+                        x-ref="cancelReasonInput"
+                        rows="3"
+                        maxlength="500"
+                        x-model="cancelReason"
+                        placeholder="Tuliskan alasan pembatalan pesanan..."
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                    ></textarea>
+                </div>
+
+                <template x-if="cancelError !== ''">
+                    <div role="alert" class="rounded-xl border border-red-300 bg-[#FEE2E2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]">
+                        <span x-text="cancelError"></span>
+                    </div>
+                </template>
+
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                    <button
+                        type="button"
+                        @click="closeCancelModal()"
+                        :disabled="cancelLoading"
+                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold"
+                    >
+                        Kembali
+                    </button>
+                    <button
+                        type="button"
+                        @click="submitCancelPending()"
+                        :disabled="cancelLoading"
+                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-sm font-semibold"
+                    >
+                        <span x-show="!cancelLoading">Ya, Batalkan Pesanan</span>
+                        <span x-show="cancelLoading" x-cloak>Membatalkan...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {{-- Payment Success Modal --}}
+        <div
+            x-show="successModalOpen && lastConfirmedPayload !== null"
+            x-cloak
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="payment-success-modal-title"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        >
+            <div class="fixed inset-0 bg-slate-900/50" @click="closeSuccessModal()" aria-hidden="true"></div>
+            <div class="relative z-10 w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-xl p-5 sm:p-6 space-y-4">
+                <div class="rounded-xl border border-emerald-200 bg-[#DCFCE7] p-4">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-[#166534]">Pembayaran Lunas</p>
+                    <h2 id="payment-success-modal-title" class="mt-1 text-lg font-bold text-[#166534]" x-text="lastConfirmedPayload?.sale?.invoice_number || ''"></h2>
+                    <p class="mt-1 text-sm font-semibold text-[#166534]">
+                        Total: <span x-text="formatRupiah(lastConfirmedPayload?.sale?.total_amount || 0)"></span>
+                    </p>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-600">Metode</span>
+                        <span class="font-semibold text-slate-900" x-text="lastConfirmedPayload?.sale?.payment?.method === 'qris' ? 'QRIS' : 'Tunai'"></span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-600">Dibayar</span>
+                        <span class="font-semibold text-slate-900" x-text="formatRupiah(lastConfirmedPayload?.sale?.payment?.amount_paid || 0)"></span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-600">Kembalian</span>
+                        <span class="font-bold text-[#166534]" x-text="formatRupiah(lastConfirmedPayload?.sale?.payment?.change_amount || 0)"></span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2">
+                    <button
+                        type="button"
+                        @click="triggerManualPrint()"
+                        class="flex-1 inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                    >
+                        Cetak Struk
+                    </button>
+
+                    <a
+                        href="{{ route('transactions.index') }}"
+                        :href="lastConfirmedPayload?.receipt_url || '{{ route('transactions.index') }}'"
+                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
+                    >
+                        Detail Transaksi
+                    </a>
+
+                    <button
+                        type="button"
+                        x-ref="successDoneBtn"
+                        @click="closeSuccessModal()"
+                        class="w-full inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-900 text-sm font-semibold"
+                    >
+                        Transaksi Baru
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</x-layouts.app>

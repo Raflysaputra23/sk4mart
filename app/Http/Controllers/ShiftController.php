@@ -54,8 +54,10 @@ class ShiftController extends Controller
             $data['notes'] ?? null
         );
 
+        $targetRoute = $request->input('redirect_to') === 'pos' ? 'pos.index' : 'shifts.index';
+
         return redirect()
-            ->route('shifts.index')
+            ->route($targetRoute)
             ->with('success', "Shift kasir #{$shift->id} berhasil dibuka.");
     }
 

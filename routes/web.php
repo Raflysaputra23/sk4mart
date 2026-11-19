@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -69,12 +71,21 @@ Route::middleware('auth')->group(function () {
         Route::post('/shifts/open', [ShiftController::class, 'open'])->name('shifts.open');
         Route::post('/shifts/{cashShift}/close', [ShiftController::class, 'close'])->whereNumber('cashShift')->name('shifts.close');
 
-        // TODO: Replace placeholder routes below in Task 6.
-        Route::view('/pos', 'placeholders.coming-soon', ['title' => 'Kasir (POS)'])->name('pos.index');
-        Route::view('/transactions', 'placeholders.coming-soon', ['title' => 'Riwayat Transaksi'])->name('transactions.index');
+        Route::get('/pos', [PosController::class, 'index'])->name('pos.index');
+        Route::get('/pos/products', [PosController::class, 'products'])->name('pos.products');
+        Route::get('/pos/pending', [PosController::class, 'pending'])->name('pos.pending');
+        Route::post('/pos/checkout', [PosController::class, 'checkout'])->name('pos.checkout');
+        Route::post('/pos/sales/{sale}/confirm-payment', [PosController::class, 'confirmPayment'])->whereNumber('sale')->name('pos.sales.confirm-payment');
+        Route::post('/pos/sales/{sale}/cancel-pending', [PosController::class, 'cancelPending'])->whereNumber('sale')->name('pos.sales.cancel-pending');
+
+        Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
+        Route::get('/transactions/{sale}', [TransactionController::class, 'show'])->whereNumber('sale')->name('transactions.show');
+        Route::post('/transactions/{sale}/confirm-payment', [TransactionController::class, 'confirmPayment'])->whereNumber('sale')->name('transactions.confirm-payment');
+        Route::post('/transactions/{sale}/cancel-pending', [TransactionController::class, 'cancelPending'])->whereNumber('sale')->name('transactions.cancel-pending');
     });
 
     Route::middleware('role:admin')->group(function () {
+        Route::post('/transactions/{sale}/cancel-completed', [TransactionController::class, 'cancelCompleted'])->whereNumber('sale')->name('transactions.cancel-completed');
         Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
         Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
