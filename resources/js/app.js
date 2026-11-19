@@ -3,10 +3,12 @@ import Alpine from 'alpinejs';
 import Chart from 'chart.js/auto';
 import { initPwa } from './pwa';
 import { createPosTerminal } from './pos-terminal';
+import { createKamartPrinter } from './thermal-printer';
 
 window.Alpine = Alpine;
 window.Chart = Chart;
 window.kamartPosTerminal = createPosTerminal;
+window.KamartPrinter = createKamartPrinter();
 
 window.kamartShell = function kamartShell() {
     let savedCollapsed = false;

@@ -86,3 +86,59 @@
         scroll-behavior: auto !important;
     }
 }
+
+.receipt-paper {
+    width: 100%;
+    margin-inline: auto;
+    background-color: #ffffff;
+    color: #000000;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.receipt-paper-58mm {
+    max-width: 58mm;
+}
+
+.receipt-paper-80mm {
+    max-width: 80mm;
+}
+
+@media print {
+    html,
+    body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+
+    .receipt-print-canvas {
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+    }
+
+    .receipt-paper {
+        box-shadow: none !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        padding: 2mm !important;
+    }
+
+    .receipt-paper-58mm {
+        width: 58mm !important;
+        max-width: 58mm !important;
+    }
+
+    .receipt-paper-80mm {
+        width: 80mm !important;
+        max-width: 80mm !important;
+    }
+}

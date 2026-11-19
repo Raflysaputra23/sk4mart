@@ -693,14 +693,105 @@
                     </div>
                 </div>
 
+                {{-- Printer Status / Unconnected Alert --}}
+                <template x-if="printNoticeStatus === 'printing'">
+                    <div role="status" class="rounded-xl border border-blue-200 bg-[#EFF6FF] px-3.5 py-2.5 text-xs font-semibold text-[#005BA6]" x-text="printNoticeMessage"></div>
+                </template>
+
+                <template x-if="printNoticeStatus === 'printed'">
+                    <div role="status" class="rounded-xl border border-emerald-200 bg-[#DCFCE7] px-3.5 py-2.5 text-xs font-semibold text-[#166534]" x-text="printNoticeMessage"></div>
+                </template>
+
+                <template x-if="printNoticeStatus === 'unconnected'">
+                    <div role="alert" class="rounded-xl border border-amber-300 bg-[#FEF3C7] p-3.5 space-y-3 text-xs text-[#92400E]">
+                        <p class="font-semibold" x-text="printNoticeMessage || 'Pembayaran berhasil, namun printer thermal belum terhubung.'"></p>
+
+                        <template x-if="printActionError !== ''">
+                            <p class="rounded-lg border border-red-300 bg-[#FEE2E2] px-2.5 py-1.5 font-medium text-[#991B1B]" x-text="printActionError"></p>
+                        </template>
+
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                @click="printConnectChooserOpen = !printConnectChooserOpen"
+                                class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-xs font-semibold"
+                            >
+                                Hubungkan Printer
+                            </button>
+
+                            <button
+                                type="button"
+                                @click="printViaSystemDialog()"
+                                class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg border border-amber-400 bg-white hover:bg-amber-50 text-[#92400E] text-xs font-semibold"
+                            >
+                                Cetak via Dialog Sistem (<span x-text="lastConfirmedPayload?.receipt_paper_size || '58mm'"></span>)
+                            </button>
+
+                            <button
+                                type="button"
+                                @click="printNoticeStatus = ''; printConnectChooserOpen = false"
+                                class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold"
+                            >
+                                Tutup
+                            </button>
+                        </div>
+
+                        <div x-show="printConnectChooserOpen" x-cloak class="pt-2 border-t border-amber-300 grid grid-cols-2 gap-2">
+                            <button
+                                type="button"
+                                :disabled="printBusy"
+                                @click="connectAndPrint('usb')"
+                                class="inline-flex items-center justify-center min-h-[44px] px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                            >
+                                WebUSB
+                            </button>
+                            <button
+                                type="button"
+                                :disabled="printBusy"
+                                @click="connectAndPrint('serial')"
+                                class="inline-flex items-center justify-center min-h-[44px] px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                            >
+                                Web Serial
+                            </button>
+                            <button
+                                type="button"
+                                :disabled="printBusy"
+                                @click="connectAndPrint('bluetooth')"
+                                class="inline-flex items-center justify-center min-h-[44px] px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                            >
+                                Bluetooth BLE
+                            </button>
+                            <button
+                                type="button"
+                                :disabled="printBusy"
+                                @click="connectAndPrint('rawbt')"
+                                class="inline-flex items-center justify-center min-h-[44px] px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                            >
+                                RawBT Android
+                            </button>
+                        </div>
+                    </div>
+                </template>
+
                 <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                     <button
                         type="button"
                         @click="triggerManualPrint()"
+                        :disabled="printBusy"
                         class="flex-1 inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
                     >
                         Cetak Struk
                     </button>
+
+                    <a
+                        href="{{ route('transactions.index') }}"
+                        :href="lastConfirmedPayload?.print_url || '{{ route('transactions.index') }}'"
+                        target="_blank"
+                        rel="noopener"
+                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
+                    >
+                        Cetak via Dialog Sistem
+                    </a>
 
                     <a
                         href="{{ route('transactions.index') }}"

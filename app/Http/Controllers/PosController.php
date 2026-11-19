@@ -132,25 +132,10 @@ class PosController extends Controller
         );
 
         $storeSetting = StoreSetting::current();
+        $payload = ReceiptController::buildReceiptPayload($confirmedSale, $storeSetting);
+        $payload['message'] = "Pembayaran transaksi {$confirmedSale->invoice_number} berhasil dikonfirmasi.";
 
-        return response()->json([
-            'message' => "Pembayaran transaksi {$confirmedSale->invoice_number} berhasil dikonfirmasi.",
-            'sale' => $this->serializeSale($confirmedSale),
-            'receipt_url' => route('transactions.show', $confirmedSale),
-            'store_setting' => [
-                'store_name' => $storeSetting->store_name,
-                'address' => $storeSetting->address,
-                'phone' => $storeSetting->phone,
-                'logo_url' => $storeSetting->logoUrl(),
-                'receipt_title' => $storeSetting->receipt_title,
-                'receipt_footer' => $storeSetting->receipt_footer,
-                'show_logo_on_receipt' => (bool) $storeSetting->show_logo_on_receipt,
-                'auto_print_receipt' => (bool) $storeSetting->auto_print_receipt,
-                'receipt_paper_size' => $storeSetting->receipt_paper_size,
-            ],
-            'auto_print_receipt' => (bool) $storeSetting->auto_print_receipt,
-            'receipt_paper_size' => $storeSetting->receipt_paper_size,
-        ]);
+        return response()->json($payload);
     }
 
     public function cancelPending(CancelSaleRequest $request, Sale $sale, SaleService $saleService): JsonResponse

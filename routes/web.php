@@ -4,8 +4,10 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\StoreSettingController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
@@ -80,6 +82,8 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
         Route::get('/transactions/{sale}', [TransactionController::class, 'show'])->whereNumber('sale')->name('transactions.show');
+        Route::get('/transactions/{sale}/receipt-data', [ReceiptController::class, 'data'])->whereNumber('sale')->name('transactions.receipt-data');
+        Route::get('/transactions/{sale}/print', [ReceiptController::class, 'print'])->whereNumber('sale')->name('transactions.print');
         Route::post('/transactions/{sale}/confirm-payment', [TransactionController::class, 'confirmPayment'])->whereNumber('sale')->name('transactions.confirm-payment');
         Route::post('/transactions/{sale}/cancel-pending', [TransactionController::class, 'cancelPending'])->whereNumber('sale')->name('transactions.cancel-pending');
     });
@@ -102,10 +106,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/stock/out', [StockController::class, 'storeOut'])->name('stock.out');
         Route::post('/stock/adjustment', [StockController::class, 'storeAdjustment'])->name('stock.adjustment');
 
-        // TODO: Replace placeholder admin routes below in Tasks 7 and 8.
+        Route::get('/settings', [StoreSettingController::class, 'index'])->name('settings.index');
+        Route::put('/settings', [StoreSettingController::class, 'update'])->name('settings.update');
+
+        // TODO: Replace placeholder admin routes below in Task 8.
         Route::view('/reports', 'placeholders.coming-soon', ['title' => 'Laporan'])->name('reports.index');
         Route::view('/users', 'placeholders.coming-soon', ['title' => 'Pengguna'])->name('users.index');
         Route::view('/activity-logs', 'placeholders.coming-soon', ['title' => 'Log Aktivitas'])->name('activity-logs.index');
-        Route::view('/settings', 'placeholders.coming-soon', ['title' => 'Pengaturan Toko'])->name('settings.index');
     });
 });

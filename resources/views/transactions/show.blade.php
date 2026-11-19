@@ -40,6 +40,78 @@
             totalAmount: {{ (float) $sale->total_amount }},
             cancelCompletedOpen: @js($errors->has('reason') && $sale->status === 'completed'),
             lastTriggerEl: null,
+            receiptPrintStatus: '',
+            receiptPrintMessage: '',
+            receiptPrintBusy: false,
+            receiptConnectChooser: false,
+            receiptDataUrl: @js(route('transactions.receipt-data', $sale)),
+            receiptPrintUrl: @js(route('transactions.print', $sale)),
+
+            async printThermalReceipt() {
+                if (this.receiptPrintBusy) {
+                    return;
+                }
+                this.receiptPrintBusy = true;
+                this.receiptPrintStatus = 'printing';
+                this.receiptPrintMessage = 'Mengambil data struk transaksi...';
+
+                try {
+                    const response = await fetch(this.receiptDataUrl, {
+                        headers: { Accept: 'application/json' },
+                    });
+                    const payload = await response.json().catch(() => null);
+                    if (!response.ok || !payload) {
+                        this.receiptPrintStatus = 'error';
+                        this.receiptPrintMessage = payload?.message || 'Gagal memuat data struk.';
+                        return;
+                    }
+
+                    if (!window.KamartPrinter || typeof window.KamartPrinter.printReceipt !== 'function') {
+                        this.receiptPrintStatus = 'unconnected';
+                        this.receiptPrintMessage = 'Printer thermal belum terhubung.';
+                        return;
+                    }
+
+                    const res = await window.KamartPrinter.printReceipt(payload);
+                    if (res && res.printed) {
+                        this.receiptPrintStatus = 'printed';
+                        this.receiptPrintMessage = `Struk berhasil dikirim ke printer (mode ${res.mode}).`;
+                        this.receiptConnectChooser = false;
+                    } else {
+                        this.receiptPrintStatus = 'unconnected';
+                        this.receiptPrintMessage = res?.reason || 'Printer thermal belum terhubung.';
+                    }
+                } catch {
+                    this.receiptPrintStatus = 'error';
+                    this.receiptPrintMessage = 'Koneksi gagal saat mencetak struk.';
+                } finally {
+                    this.receiptPrintBusy = false;
+                }
+            },
+
+            async connectPrinterAndPrint(transport) {
+                if (!window.KamartPrinter || this.receiptPrintBusy) {
+                    return;
+                }
+                this.receiptPrintBusy = true;
+                try {
+                    if (transport === 'usb') {
+                        await window.KamartPrinter.connectWebUsb();
+                    } else if (transport === 'serial') {
+                        await window.KamartPrinter.connectWebSerial();
+                    } else if (transport === 'bluetooth') {
+                        await window.KamartPrinter.connectWebBluetooth();
+                    } else if (transport === 'rawbt') {
+                        window.KamartPrinter.setMode('rawbt');
+                    }
+                    this.receiptPrintBusy = false;
+                    await this.printThermalReceipt();
+                } catch (error) {
+                    this.receiptPrintStatus = 'error';
+                    this.receiptPrintMessage = error?.message || 'Gagal menghubungkan printer.';
+                    this.receiptPrintBusy = false;
+                }
+            },
 
             parsedAmountPaid() {
                 if (this.amountPaid === '' || this.amountPaid === null) {
@@ -118,12 +190,23 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    @if (\Illuminate\Support\Facades\Route::has('transactions.print') && $sale->status === 'completed')
+                    @if ($sale->status === 'completed' && $sale->payment?->payment_status === 'paid')
+                        <button
+                            type="button"
+                            data-receipt-data-url="{{ route('transactions.receipt-data', $sale) }}"
+                            @click="printThermalReceipt()"
+                            :disabled="receiptPrintBusy"
+                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-50 text-white text-sm font-semibold"
+                        >
+                            <span x-show="!receiptPrintBusy">Cetak Struk Thermal</span>
+                            <span x-show="receiptPrintBusy" x-cloak>Memproses...</span>
+                        </button>
+
                         <a
                             href="{{ route('transactions.print', $sale) }}"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-blue-200 bg-[#EFF6FF] hover:bg-blue-100 text-[#005BA6] text-sm font-semibold"
                         >
-                            Cetak Struk
+                            Cetak via Dialog Sistem
                         </a>
                     @endif
 
@@ -135,6 +218,54 @@
                     </a>
                 </div>
             </div>
+
+            {{-- Thermal Receipt Print Status Banner --}}
+            <template x-if="receiptPrintStatus === 'printing'">
+                <div role="status" class="mt-4 rounded-xl border border-blue-200 bg-[#EFF6FF] px-4 py-3 text-xs font-semibold text-[#005BA6]" x-text="receiptPrintMessage"></div>
+            </template>
+
+            <template x-if="receiptPrintStatus === 'printed'">
+                <div role="status" class="mt-4 rounded-xl border border-emerald-200 bg-[#DCFCE7] px-4 py-3 text-xs font-semibold text-[#166534]" x-text="receiptPrintMessage"></div>
+            </template>
+
+            <template x-if="receiptPrintStatus === 'error'">
+                <div role="alert" class="mt-4 rounded-xl border border-red-300 bg-[#FEE2E2] px-4 py-3 text-xs font-semibold text-[#991B1B]" x-text="receiptPrintMessage"></div>
+            </template>
+
+            <template x-if="receiptPrintStatus === 'unconnected'">
+                <div role="alert" class="mt-4 rounded-xl border border-amber-300 bg-[#FEF3C7] p-4 space-y-3 text-xs text-[#92400E]">
+                    <p class="font-semibold" x-text="receiptPrintMessage || 'Printer thermal belum terhubung.'"></p>
+                    <div class="flex flex-wrap gap-2">
+                        <button
+                            type="button"
+                            @click="receiptConnectChooser = !receiptConnectChooser"
+                            class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-xs font-semibold"
+                        >
+                            Hubungkan Printer
+                        </button>
+                        <a
+                            href="{{ route('transactions.print', ['sale' => $sale, 'autoprint' => 1]) }}"
+                            class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg border border-amber-400 bg-white hover:bg-amber-50 text-[#92400E] text-xs font-semibold"
+                        >
+                            Cetak via Dialog Sistem ({{ $storeSetting->receipt_paper_size }})
+                        </a>
+                        <button
+                            type="button"
+                            @click="receiptPrintStatus = ''; receiptConnectChooser = false"
+                            class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold"
+                        >
+                            Tutup
+                        </button>
+                    </div>
+
+                    <div x-show="receiptConnectChooser" x-cloak class="flex flex-wrap gap-2 pt-2 border-t border-amber-300">
+                        <button type="button" @click="connectPrinterAndPrint('usb')" class="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold">WebUSB</button>
+                        <button type="button" @click="connectPrinterAndPrint('serial')" class="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold">Web Serial</button>
+                        <button type="button" @click="connectPrinterAndPrint('bluetooth')" class="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold">Bluetooth BLE</button>
+                        <button type="button" @click="connectPrinterAndPrint('rawbt')" class="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold">RawBT Android</button>
+                    </div>
+                </div>
+            </template>
         </section>
 
         {{-- Domain / Validation Errors --}}

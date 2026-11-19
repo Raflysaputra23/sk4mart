@@ -90,6 +90,11 @@ export function createPosTerminal(config = {}) {
         successModalOpen: false,
         lastConfirmedPayload: null,
         lastTriggerEl: null,
+        printNoticeStatus: '',
+        printNoticeMessage: '',
+        printConnectChooserOpen: false,
+        printActionError: '',
+        printBusy: false,
 
         formatRupiah(amount) {
             const num = Number(amount) || 0;
@@ -472,18 +477,18 @@ export function createPosTerminal(config = {}) {
                 this.paymentModalOpen = false;
                 this.activePendingSale = null;
                 this.lastConfirmedPayload = data;
+                this.printNoticeStatus = '';
+                this.printNoticeMessage = '';
+                this.printConnectChooserOpen = false;
+                this.printActionError = '';
                 this.successModalOpen = true;
 
                 this.refreshProducts();
 
                 window.dispatchEvent(new CustomEvent('kamart:payment-confirmed', { detail: data }));
 
-                if (
-                    data.auto_print_receipt &&
-                    window.KamartPrinter &&
-                    typeof window.KamartPrinter.printReceipt === 'function'
-                ) {
-                    Promise.resolve(window.KamartPrinter.printReceipt(data)).catch(() => {});
+                if (data.auto_print_receipt) {
+                    this.runAutoPrint(data);
                 }
 
                 this.$nextTick(() => {
@@ -564,23 +569,110 @@ export function createPosTerminal(config = {}) {
         closeSuccessModal() {
             this.successModalOpen = false;
             this.lastConfirmedPayload = null;
+            this.printNoticeStatus = '';
+            this.printNoticeMessage = '';
+            this.printConnectChooserOpen = false;
+            this.printActionError = '';
             if (this.$refs.posSearchInput) {
                 this.$nextTick(() => this.$refs.posSearchInput.focus());
             }
         },
 
-        triggerManualPrint() {
+        async runAutoPrint(payload) {
+            if (!window.KamartPrinter || typeof window.KamartPrinter.printReceipt !== 'function') {
+                this.printNoticeStatus = 'unconnected';
+                this.printNoticeMessage = 'Pembayaran berhasil, namun printer thermal belum terhubung.';
+                return;
+            }
+
+            this.printNoticeStatus = 'printing';
+            this.printNoticeMessage = 'Mengirim struk ke printer...';
+            try {
+                const res = await window.KamartPrinter.printReceipt(payload);
+                if (res && res.printed) {
+                    this.printNoticeStatus = 'printed';
+                    this.printNoticeMessage = `Struk dikirim ke printer (mode ${res.mode}).`;
+                    this.printConnectChooserOpen = false;
+                } else {
+                    this.printNoticeStatus = 'unconnected';
+                    this.printNoticeMessage = 'Pembayaran berhasil, namun printer thermal belum terhubung.';
+                }
+            } catch (error) {
+                this.printNoticeStatus = 'unconnected';
+                this.printNoticeMessage = error?.message || 'Pembayaran berhasil, namun printer thermal belum terhubung.';
+            }
+        },
+
+        async triggerManualPrint() {
+            if (!this.lastConfirmedPayload || this.printBusy) {
+                return;
+            }
+
+            this.printActionError = '';
+            if (window.KamartPrinter && typeof window.KamartPrinter.printReceipt === 'function') {
+                this.printBusy = true;
+                try {
+                    const res = await window.KamartPrinter.printReceipt(this.lastConfirmedPayload);
+                    if (res && res.printed) {
+                        this.printNoticeStatus = 'printed';
+                        this.printNoticeMessage = `Struk dikirim ke printer (mode ${res.mode}).`;
+                        this.printConnectChooserOpen = false;
+                    } else {
+                        this.printNoticeStatus = 'unconnected';
+                        this.printNoticeMessage = res?.reason || 'Printer thermal belum terhubung.';
+                    }
+                } catch (error) {
+                    this.printNoticeStatus = 'unconnected';
+                    this.printNoticeMessage = error?.message || 'Printer thermal belum terhubung.';
+                } finally {
+                    this.printBusy = false;
+                }
+                return;
+            }
+
+            this.printViaSystemDialog();
+        },
+
+        printViaSystemDialog() {
             if (!this.lastConfirmedPayload) {
                 return;
             }
-
-            if (window.KamartPrinter && typeof window.KamartPrinter.printReceipt === 'function') {
-                Promise.resolve(window.KamartPrinter.printReceipt(this.lastConfirmedPayload)).catch(() => {});
+            const printUrl = this.lastConfirmedPayload.print_url || this.lastConfirmedPayload.receipt_url;
+            if (window.KamartPrinter && typeof window.KamartPrinter.printViaSystemDialog === 'function' && this.lastConfirmedPayload.print_url) {
+                window.KamartPrinter.printViaSystemDialog(this.lastConfirmedPayload.print_url);
+                this.printNoticeStatus = 'printed';
+                this.printNoticeMessage = 'Dialog cetak sistem operasi dibuka.';
                 return;
             }
+            if (printUrl) {
+                window.open(printUrl, '_blank', 'noopener');
+            }
+        },
 
-            if (this.lastConfirmedPayload.receipt_url) {
-                window.location.assign(this.lastConfirmedPayload.receipt_url);
+        async connectAndPrint(transport) {
+            if (!window.KamartPrinter || this.printBusy) {
+                return;
+            }
+            this.printBusy = true;
+            this.printActionError = '';
+            try {
+                if (transport === 'usb') {
+                    await window.KamartPrinter.connectWebUsb();
+                } else if (transport === 'serial') {
+                    await window.KamartPrinter.connectWebSerial();
+                } else if (transport === 'bluetooth') {
+                    await window.KamartPrinter.connectWebBluetooth();
+                } else if (transport === 'rawbt') {
+                    window.KamartPrinter.setMode('rawbt');
+                }
+
+                if (this.lastConfirmedPayload) {
+                    await this.runAutoPrint(this.lastConfirmedPayload);
+                }
+            } catch (error) {
+                this.printActionError = error?.message || 'Gagal menghubungkan printer.';
+            } finally {
+                this.printBusy = false;
             }
         },
 
