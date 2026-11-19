@@ -1,5 +1,6 @@
 @props([
     'title' => 'Dashboard',
+    'focus' => false,
 ])
 
 @php
@@ -94,6 +95,7 @@
     <a href="#main-content" class="skip-link">Langsung ke konten utama</a>
 
     <div class="min-h-dvh flex">
+        @unless ($focus)
         {{-- Desktop Collapsible Sidebar (>= 1024px) --}}
         <aside
             aria-label="Navigasi samping desktop"
@@ -285,11 +287,24 @@
             </div>
         </div>
 
+        @endunless
+
         {{-- Main Workspace Column --}}
         <div class="flex-1 min-w-0 flex flex-col">
             <header class="no-print sticky top-0 z-30 bg-white border-b border-slate-200">
                 <div class="h-16 px-4 sm:px-6 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
+                        @if ($focus)
+                            <a
+                                href="{{ route('dashboard') }}"
+                                class="inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 text-sm font-medium shrink-0"
+                            >
+                                <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6" />
+                                </svg>
+                                <span>Keluar POS</span>
+                            </a>
+                        @else
                         <button
                             type="button"
                             x-ref="mobileOpenButton"
@@ -304,6 +319,7 @@
                             </svg>
                             <span>Menu</span>
                         </button>
+                        @endif
 
                         <span class="text-sm sm:text-base font-semibold text-slate-900 truncate">
                             {{ $title }}
@@ -382,7 +398,7 @@
                 </div>
             </header>
 
-            <main id="main-content" tabindex="-1" class="flex-1 w-full max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+            <main id="main-content" tabindex="-1" class="flex-1 w-full mx-auto px-4 sm:px-6 {{ $focus ? 'py-4 lg:px-6' : 'max-w-7xl py-6 lg:px-8' }}">
                 @if (session('status'))
                     <div role="status" class="mb-6 rounded-xl border border-blue-200 bg-[#EFF6FF] px-4 py-3 text-sm font-medium text-[#005BA6]">
                         {{ session('status') }}

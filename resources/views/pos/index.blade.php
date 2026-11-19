@@ -17,7 +17,7 @@
     ];
 @endphp
 
-<x-layouts.app title="Kasir (POS)">
+<x-layouts.app title="Kasir (POS)" :focus="$hasOpenShift">
     <div
         class="space-y-5 pb-24 lg:pb-0"
         x-data="kamartPosTerminal(@js($posConfig))"
@@ -185,7 +185,7 @@
                 </template>
 
                 {{-- Product Grid --}}
-                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
                     <template x-for="product in filteredProducts()" :key="product.id">
                         <button
                             type="button"
