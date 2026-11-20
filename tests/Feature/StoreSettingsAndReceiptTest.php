@@ -21,9 +21,9 @@ class StoreSettingsAndReceiptTest extends TestCase
     {
         Storage::fake('public');
 
-        $admin = User::factory()->admin()->create(['name' => 'Admin Kamart']);
+        $admin = User::factory()->admin()->create(['name' => 'Admin SK4MART']);
         $initial = StoreSetting::current();
-        $this->assertSame('Kamart', $initial->store_name);
+        $this->assertSame('SK4MART', $initial->store_name);
 
         $settingsPage = $this->actingAs($admin)->get('/settings');
         $settingsPage->assertOk()
@@ -42,18 +42,18 @@ class StoreSettingsAndReceiptTest extends TestCase
             ->assertSee('KamartPrinter');
         $this->assertStringNotContainsString("\u{2014}", $settingsPage->getContent());
 
-        $logo = UploadedFile::fake()->image('kamart-logo.png', 240, 240);
-        $qris = UploadedFile::fake()->image('kamart-qris.webp', 360, 360);
+        $logo = UploadedFile::fake()->image('sk4mart-logo.png', 240, 240);
+        $qris = UploadedFile::fake()->image('sk4mart-qris.webp', 360, 360);
 
         $response = $this->actingAs($admin)
             ->from('/settings')
             ->put('/settings', [
-                'store_name' => 'Kamart TEFA SMKN 1',
+                'store_name' => 'SK4MART TEFA SMKN 1',
                 'address' => "Jl. Pendidikan No. 45\nGedung Business Center",
                 'phone' => '021-5550199',
                 'logo' => $logo,
                 'qris_image' => $qris,
-                'receipt_title' => 'KAMART TEFA CENTER',
+                'receipt_title' => 'SK4MART TEFA CENTER',
                 'receipt_footer' => "Terima kasih telah berbelanja.\nBarang yang dibeli tidak dapat dikembalikan.",
                 'show_logo_on_receipt' => '0',
                 'auto_print_receipt' => '0',
@@ -64,10 +64,10 @@ class StoreSettingsAndReceiptTest extends TestCase
             ->assertSessionHas('success');
 
         $updated = StoreSetting::current()->fresh();
-        $this->assertSame('Kamart TEFA SMKN 1', $updated->store_name);
+        $this->assertSame('SK4MART TEFA SMKN 1', $updated->store_name);
         $this->assertSame("Jl. Pendidikan No. 45\nGedung Business Center", $updated->address);
         $this->assertSame('021-5550199', $updated->phone);
-        $this->assertSame('KAMART TEFA CENTER', $updated->receipt_title);
+        $this->assertSame('SK4MART TEFA CENTER', $updated->receipt_title);
         $this->assertSame("Terima kasih telah berbelanja.\nBarang yang dibeli tidak dapat dikembalikan.", $updated->receipt_footer);
         $this->assertFalse($updated->show_logo_on_receipt);
         $this->assertFalse($updated->auto_print_receipt);
@@ -88,18 +88,18 @@ class StoreSettingsAndReceiptTest extends TestCase
         // Replacing logo and QRIS cleans up old files and switches toggles back on
         $oldLogo = $updated->logo;
         $oldQris = $updated->qris_image;
-        $newLogo = UploadedFile::fake()->image('kamart-logo-2.jpg', 200, 200);
-        $newQris = UploadedFile::fake()->image('kamart-qris-2.png', 300, 300);
+        $newLogo = UploadedFile::fake()->image('sk4mart-logo-2.jpg', 200, 200);
+        $newQris = UploadedFile::fake()->image('sk4mart-qris-2.png', 300, 300);
 
         $this->actingAs($admin)
             ->from('/settings')
             ->put('/settings', [
-                'store_name' => 'Kamart TEFA SMKN 1',
+                'store_name' => 'SK4MART TEFA SMKN 1',
                 'address' => 'Jl. Pendidikan No. 45',
                 'phone' => '021-5550199',
                 'logo' => $newLogo,
                 'qris_image' => $newQris,
-                'receipt_title' => 'KAMART TEFA CENTER',
+                'receipt_title' => 'SK4MART TEFA CENTER',
                 'receipt_footer' => 'Terima kasih.',
                 'show_logo_on_receipt' => '1',
                 'auto_print_receipt' => '1',
@@ -128,12 +128,12 @@ class StoreSettingsAndReceiptTest extends TestCase
         $qris = UploadedFile::fake()->image('qris.png', 240, 240);
 
         $this->actingAs($admin)->put('/settings', [
-            'store_name' => 'Kamart',
+            'store_name' => 'SK4MART',
             'address' => 'Jl. Sekolah 1',
             'phone' => '08123456789',
             'logo' => $logo,
             'qris_image' => $qris,
-            'receipt_title' => 'KAMART - BUSINESS CENTER',
+            'receipt_title' => 'SK4MART - BUSINESS CENTER',
             'receipt_footer' => 'Sampai jumpa kembali.',
             'show_logo_on_receipt' => '1',
             'auto_print_receipt' => '1',
@@ -169,12 +169,12 @@ class StoreSettingsAndReceiptTest extends TestCase
         $this->actingAs($admin)
             ->from('/settings')
             ->put('/settings', [
-                'store_name' => 'Kamart Utama',
+                'store_name' => 'SK4MART Utama',
                 'address' => '',
                 'phone' => '',
                 'remove_logo' => '1',
                 'remove_qris_image' => '1',
-                'receipt_title' => 'KAMART UTAMA',
+                'receipt_title' => 'SK4MART UTAMA',
                 'receipt_footer' => '',
                 'show_logo_on_receipt' => '1',
                 'auto_print_receipt' => '0',
@@ -231,10 +231,10 @@ class StoreSettingsAndReceiptTest extends TestCase
         $paidSaleB = $saleService->confirmPayment($paidSaleB, 'qris', 0, 'RRN-8899', $kasirB);
 
         StoreSetting::current()->update([
-            'store_name' => 'Kamart RPL',
+            'store_name' => 'SK4MART RPL',
             'address' => 'Gedung BDP Lt. 1',
             'phone' => '021-889977',
-            'receipt_title' => 'KAMART BDP',
+            'receipt_title' => 'SK4MART BDP',
             'receipt_footer' => 'Simpan struk ini.',
             'show_logo_on_receipt' => true,
             'auto_print_receipt' => true,
@@ -248,7 +248,7 @@ class StoreSettingsAndReceiptTest extends TestCase
             'receipt_title' => 'HACKED',
             'receipt_paper_size' => '58mm',
         ])->assertForbidden();
-        $this->assertSame('Kamart RPL', StoreSetting::current()->fresh()->store_name);
+        $this->assertSame('SK4MART RPL', StoreSetting::current()->fresh()->store_name);
 
         // Kasir A can fetch receipt-data JSON for own paid sale
         $receiptJson = $this->actingAs($kasirA)->getJson("/transactions/{$paidSaleA->id}/receipt-data");
@@ -263,10 +263,10 @@ class StoreSettingsAndReceiptTest extends TestCase
             ->assertJsonPath('sale.items.0.product_name', 'Pulpen Biru')
             ->assertJsonPath('sale.items.0.quantity', 3)
             ->assertJsonPath('sale.items.0.subtotal', 9000)
-            ->assertJsonPath('store_setting.store_name', 'Kamart RPL')
+            ->assertJsonPath('store_setting.store_name', 'SK4MART RPL')
             ->assertJsonPath('store_setting.address', 'Gedung BDP Lt. 1')
             ->assertJsonPath('store_setting.phone', '021-889977')
-            ->assertJsonPath('store_setting.receipt_title', 'KAMART BDP')
+            ->assertJsonPath('store_setting.receipt_title', 'SK4MART BDP')
             ->assertJsonPath('store_setting.receipt_footer', 'Simpan struk ini.')
             ->assertJsonPath('store_setting.show_logo_on_receipt', true)
             ->assertJsonPath('store_setting.auto_print_receipt', true)
@@ -323,12 +323,12 @@ class StoreSettingsAndReceiptTest extends TestCase
 
         $logo = UploadedFile::fake()->image('store-logo.png', 160, 160);
         $this->actingAs($admin)->put('/settings', [
-            'store_name' => 'Kamart Nusantara',
+            'store_name' => 'SK4MART Nusantara',
             'address' => 'Jl. Merdeka No. 10, Bandung',
             'phone' => '022-776655',
             'logo' => $logo,
-            'receipt_title' => 'STRUK RESMI KAMART 58MM',
-            'receipt_footer' => 'Terima kasih sudah berbelanja di Kamart Nusantara!',
+            'receipt_title' => 'STRUK RESMI SK4MART 58MM',
+            'receipt_footer' => 'Terima kasih sudah berbelanja di SK4MART Nusantara!',
             'show_logo_on_receipt' => '1',
             'auto_print_receipt' => '1',
             'receipt_paper_size' => '58mm',
@@ -341,7 +341,7 @@ class StoreSettingsAndReceiptTest extends TestCase
         $print58->assertOk()
             ->assertSee('receipt-paper-58mm')
             ->assertSee('58mm')
-            ->assertSee('STRUK RESMI KAMART 58MM')
+            ->assertSee('STRUK RESMI SK4MART 58MM')
             ->assertSee('Jl. Merdeka No. 10, Bandung')
             ->assertSee('022-776655')
             ->assertSee($logoUrl, false)
@@ -351,15 +351,15 @@ class StoreSettingsAndReceiptTest extends TestCase
             ->assertSee('13.000')
             ->assertSee('15.000')
             ->assertSee('2.000')
-            ->assertSee('Terima kasih sudah berbelanja di Kamart Nusantara!');
+            ->assertSee('Terima kasih sudah berbelanja di SK4MART Nusantara!');
         $this->assertStringNotContainsString("\u{2014}", $print58->getContent());
 
         // Switch to 80mm and hide logo on receipt
         $this->actingAs($admin)->put('/settings', [
-            'store_name' => 'Kamart Nusantara',
+            'store_name' => 'SK4MART Nusantara',
             'address' => 'Jl. Merdeka No. 10, Bandung',
             'phone' => '022-776655',
-            'receipt_title' => 'STRUK RESMI KAMART 80MM',
+            'receipt_title' => 'STRUK RESMI SK4MART 80MM',
             'receipt_footer' => 'Layanan Komplain: 022-776655',
             'show_logo_on_receipt' => '0',
             'auto_print_receipt' => '0',
@@ -370,7 +370,7 @@ class StoreSettingsAndReceiptTest extends TestCase
         $print80->assertOk()
             ->assertSee('receipt-paper-80mm')
             ->assertSee('80mm')
-            ->assertSee('STRUK RESMI KAMART 80MM')
+            ->assertSee('STRUK RESMI SK4MART 80MM')
             ->assertSee('Layanan Komplain: 022-776655')
             ->assertDontSee($logoUrl, false);
         $this->assertStringNotContainsString("\u{2014}", $print80->getContent());
@@ -427,7 +427,7 @@ class StoreSettingsAndReceiptTest extends TestCase
         $txConfirm->assertOk()
             ->assertJsonPath('print_url', route('transactions.print', $saleDetail))
             ->assertJsonPath('receipt_url', route('transactions.show', $saleDetail))
-            ->assertJsonPath('store_setting.store_name', 'Kamart');
+            ->assertJsonPath('store_setting.store_name', 'SK4MART');
 
         $detailHtml = $this->actingAs($kasir)->get("/transactions/{$salePos->id}");
         $detailHtml->assertOk()

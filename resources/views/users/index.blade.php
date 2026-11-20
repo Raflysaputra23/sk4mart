@@ -19,27 +19,25 @@
                 <div class="flex flex-wrap items-center gap-2.5 shrink-0">
                     <a
                         href="{{ route('users.create') }}"
-                        class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
+                        class="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
                     >
-                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
-                        </svg>
+                        <x-lucide-plus class="w-4 h-4 shrink-0" aria-hidden="true" />
                         <span>Tambah Pengguna</span>
                     </a>
                 </div>
             </div>
 
             <div class="mt-5 pt-4 border-t border-slate-200 flex flex-wrap items-center gap-2.5">
-                <span class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-lg bg-[#EFF6FF] text-[#005BA6] text-xs font-semibold">
+                <span class="inline-flex items-center min-h-9 px-3 py-1.5 rounded-lg bg-[#EFF6FF] text-[#005BA6] text-xs font-semibold">
                     Total Akun: {{ $stats['total'] }}
                 </span>
-                <span class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-lg bg-[#DCFCE7] text-[#166534] text-xs font-semibold">
+                <span class="inline-flex items-center min-h-9 px-3 py-1.5 rounded-lg bg-[#DCFCE7] text-[#166534] text-xs font-semibold">
                     Aktif: {{ $stats['active'] }}
                 </span>
-                <span class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold">
+                <span class="inline-flex items-center min-h-9 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold">
                     Admin Aktif: {{ $stats['active_admins'] }}
                 </span>
-                <span class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold">
+                <span class="inline-flex items-center min-h-9 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold">
                     Kasir Aktif: {{ $stats['active_kasirs'] }}
                 </span>
             </div>
@@ -67,7 +65,7 @@
                         name="search"
                         value="{{ $filters['search'] }}"
                         placeholder="Ketik nama atau username..."
-                        class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500"
+                        class="w-full min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500"
                     >
                 </div>
 
@@ -76,7 +74,7 @@
                     <select
                         id="user-role-filter"
                         name="role"
-                        class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                        class="w-full min-h-11 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                     >
                         <option value="">Semua Peran</option>
                         <option value="admin" @selected($filters['role'] === 'admin')>Admin</option>
@@ -89,7 +87,7 @@
                     <select
                         id="user-status-filter"
                         name="status"
-                        class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                        class="w-full min-h-11 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                     >
                         <option value="">Semua Status</option>
                         <option value="active" @selected($filters['status'] === 'active')>Aktif</option>
@@ -100,14 +98,14 @@
                 <div class="min-w-0 sm:col-span-2 lg:col-span-2 flex flex-wrap items-center gap-2">
                     <button
                         type="submit"
-                        class="flex-1 inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                        class="flex-1 inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
                     >
                         Filter
                     </button>
                     @if ($hasActiveFilter)
                         <a
                             href="{{ route('users.index') }}"
-                            class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold"
                         >
                             Reset
                         </a>
@@ -132,14 +130,14 @@
                         @if ($hasActiveFilter)
                             <a
                                 href="{{ route('users.index') }}"
-                                class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
+                                class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
                             >
                                 Reset Filter
                             </a>
                         @else
                             <a
                                 href="{{ route('users.create') }}"
-                                class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                                class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
                             >
                                 Tambah Pengguna Pertama
                             </a>
@@ -183,7 +181,7 @@
                                         <div class="inline-flex items-center justify-end gap-2">
                                             <a
                                                 href="{{ route('users.edit', $managedUser) }}"
-                                                class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                                                class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
                                             >
                                                 Edit &amp; Password
                                             </a>
@@ -199,7 +197,7 @@
                                                     <input type="hidden" name="is_active" value="{{ $managedUser->is_active ? '0' : '1' }}">
                                                     <button
                                                         type="submit"
-                                                        class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg border text-xs font-semibold {{ $managedUser->is_active ? 'border-red-300 bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B]' : 'border-emerald-300 bg-[#DCFCE7] hover:bg-emerald-200 text-[#166534]' }}"
+                                                        class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg border text-xs font-semibold {{ $managedUser->is_active ? 'border-red-300 bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B]' : 'border-emerald-300 bg-[#DCFCE7] hover:bg-emerald-200 text-[#166534]' }}"
                                                     >
                                                         {{ $managedUser->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                                     </button>
@@ -232,7 +230,7 @@
                             <div class="flex flex-wrap gap-2">
                                 <a
                                     href="{{ route('users.edit', $managedUser) }}"
-                                    class="flex-1 inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                                    class="flex-1 inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
                                 >
                                     Edit &amp; Password
                                 </a>
@@ -248,7 +246,7 @@
                                         <input type="hidden" name="is_active" value="{{ $managedUser->is_active ? '0' : '1' }}">
                                         <button
                                             type="submit"
-                                            class="w-full inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold {{ $managedUser->is_active ? 'border-red-300 bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B]' : 'border-emerald-300 bg-[#DCFCE7] hover:bg-emerald-200 text-[#166534]' }}"
+                                            class="w-full inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-xl border text-xs font-semibold {{ $managedUser->is_active ? 'border-red-300 bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B]' : 'border-emerald-300 bg-[#DCFCE7] hover:bg-emerald-200 text-[#166534]' }}"
                                         >
                                             {{ $managedUser->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                         </button>

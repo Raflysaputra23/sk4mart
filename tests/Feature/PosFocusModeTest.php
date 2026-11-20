@@ -19,7 +19,12 @@ class PosFocusModeTest extends TestCase
             ->assertOk()
             ->assertSee('Navigasi samping desktop')
             ->assertSee('id="mobile-sidebar"', false)
-            ->assertDontSee('Keluar POS');
+            ->assertSee('Riwayat Transaksi')
+            ->assertSee('Shift kasir belum dibuka')
+            ->assertSee('kamartShell({ focus: false })', false)
+            ->assertDontSee('enterPosLandscapeMode()')
+            ->assertDontSee('Keluar POS')
+            ->assertDontSee('Layar Penuh');
     }
 
     public function test_pos_with_open_shift_hides_sidebar_and_shows_exit_link(): void
@@ -37,8 +42,18 @@ class PosFocusModeTest extends TestCase
         $response->assertOk()
             ->assertDontSee('Navigasi samping desktop')
             ->assertDontSee('id="mobile-sidebar"', false)
+            ->assertDontSee('Riwayat Transaksi')
+            ->assertDontSee('Tambah barang ke keranjang')
+            ->assertSee('kamartShell({ focus: true })', false)
+            ->assertSee('exitPosMode()')
+            ->assertSee('enterPosLandscapeMode()')
+            ->assertSee('md:grid-cols-12')
             ->assertSee('Keluar POS')
-            ->assertSee('href="'.route('dashboard').'"', false);
+            ->assertSee('href="'.route('dashboard').'"', false)
+            ->assertSee('Shift Aktif')
+            ->assertSee('Status koneksi printer thermal')
+            ->assertSee('Layar Penuh')
+            ->assertSee('<h1', false);
         $this->assertStringNotContainsString('max-w-7xl', $response->getContent());
     }
 
@@ -55,6 +70,9 @@ class PosFocusModeTest extends TestCase
         $this->actingAs($kasir)->get('/dashboard')
             ->assertOk()
             ->assertSee('Navigasi samping desktop')
-            ->assertDontSee('Keluar POS');
+            ->assertSee('kamartShell({ focus: false })', false)
+            ->assertDontSee('enterPosLandscapeMode()')
+            ->assertDontSee('Keluar POS')
+            ->assertDontSee('Layar Penuh');
     }
 }

@@ -32,9 +32,7 @@ async function handleInstallClick() {
 export function initPwa() {
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('/sw.js').catch(() => {
-                // Ignore service worker registration errors in unsupported contexts
-            });
+            navigator.serviceWorker.register('/sw.js').catch(() => { });
         });
     }
 

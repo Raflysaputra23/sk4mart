@@ -316,7 +316,7 @@ class ReportAndUserManagementTest extends TestCase
         $createResponse = $this->actingAs($admin)->post('/users', [
             'name' => 'Rina Kasir Baru',
             'username' => 'rina.kasir',
-            'email' => 'rina@kamart.local',
+            'email' => 'rina@sk4mart.local',
             'role' => 'kasir',
             'password' => 'rahasia123',
             'password_confirmation' => 'rahasia123',
@@ -338,7 +338,7 @@ class ReportAndUserManagementTest extends TestCase
         $this->actingAs($admin)->put(route('users.update', $created), [
             'name' => 'Rina Kasir Baru',
             'username' => 'rina.kasir',
-            'email' => 'rina@kamart.local',
+            'email' => 'rina@sk4mart.local',
             'role' => 'kasir',
             'is_active' => '0',
         ])->assertRedirect('/users');
@@ -354,7 +354,7 @@ class ReportAndUserManagementTest extends TestCase
         $this->actingAs($admin)->put(route('users.update', $created), [
             'name' => 'Rina Kasir Baru',
             'username' => 'rina.kasir',
-            'email' => 'rina@kamart.local',
+            'email' => 'rina@sk4mart.local',
             'role' => 'kasir',
             'is_active' => '1',
         ])->assertRedirect('/users');
@@ -464,7 +464,7 @@ class ReportAndUserManagementTest extends TestCase
         $admin = User::factory()->admin()->create(['name' => 'Admin Audit']);
         $kasir = User::factory()->create(['name' => 'Kasir Audit', 'role' => 'kasir']);
 
-        ActivityLogger::log($admin, 'store_setting_updated', 'Memperbarui pengaturan toko Kamart.', '127.0.0.1');
+        ActivityLogger::log($admin, 'store_setting_updated', 'Memperbarui pengaturan toko SK4MART.', '127.0.0.1');
         ActivityLogger::log($kasir, 'sale_completed', 'Menyelesaikan transaksi INV-LOG-001.', '127.0.0.1');
 
         $this->get('/activity-logs')->assertRedirect('/login');
@@ -473,7 +473,7 @@ class ReportAndUserManagementTest extends TestCase
         $this->actingAs($admin)
             ->get('/activity-logs')
             ->assertOk()
-            ->assertSee('Memperbarui pengaturan toko Kamart.')
+            ->assertSee('Memperbarui pengaturan toko SK4MART.')
             ->assertSee('Menyelesaikan transaksi INV-LOG-001.')
             ->assertSee('Admin Audit')
             ->assertSee('Kasir Audit');
@@ -482,7 +482,7 @@ class ReportAndUserManagementTest extends TestCase
             ->get('/activity-logs?user_id='.$kasir->id.'&activity=sale_completed&search=INV-LOG-001')
             ->assertOk()
             ->assertSee('Menyelesaikan transaksi INV-LOG-001.')
-            ->assertDontSee('Memperbarui pengaturan toko Kamart.');
+            ->assertDontSee('Memperbarui pengaturan toko SK4MART.');
 
         // Malformed query guards
         $this->actingAs($admin)

@@ -1,12 +1,12 @@
-# DESIGN.md: Kamart (Business Center POS)
+# DESIGN.md: SK4MART (Business Center POS)
 
-Dokumen ini mendefinisikan arah visual, identitas merek, tipografi, palet warna, dan alasan teknis di balik antarmuka **Kamart** (sistem kasir POS dan manajemen stok Teaching Factory sekolah).
+Dokumen ini mendefinisikan arah visual, identitas merek, tipografi, palet warna, dan alasan teknis di balik antarmuka **SK4MART** (sistem kasir POS dan manajemen stok Teaching Factory sekolah).
 
 ## 1. Identitas & Karakter Produk
 
-- **Nama Merek**: **Kamart** (operasional: *Business Center POS* untuk praktik jurusan BDP).
+- **Nama Merek**: **SK4MART** (operasional: *Business Center POS* untuk praktik jurusan BDP).
 - **Tema Utama**: **Clean Retail Light**, dirancang khusus untuk pencahayaan ruangan toko/lab ritel sekolah agar teks harga, sisa stok, tombol transaksi, dan pratinjau struk tetap tajam, hemat tinta cetak, dan nyaman dibaca dalam shift panjang.
-- **Logo**: Ikon ritel geometris Kamart (`#0072CE` / `#005BA6`) sebagai bawaan awal, yang dapat diganti dengan logo resmi sekolah/toko melalui menu Pengaturan Toko.
+- **Logo**: Menggunakan emblem resmi SK4MART (`/icons/icon.png`, `/icons/icon-192.png`, `/icons/icon-512.png`) sebagai bawaan awal, yang dapat diganti dengan logo resmi sekolah/toko melalui menu Pengaturan Toko.
 
 ## 2. Dial Antarmuka (`antislop` Part 3)
 
@@ -33,7 +33,7 @@ Dokumen ini mendefinisikan arah visual, identitas merek, tipografi, palet warna,
 
 ## 4. Tipografi (`R-06`, `R-31`)
 
-- **Judul (`--font-display`, `font-display`)**: **Space Grotesk** (500/600/700) untuk semua `h1`-`h6`, judul halaman di topbar, dan wordmark Kamart. Dipilih pemilik proyek.
+- **Judul (`--font-display`, `font-display`)**: **Space Grotesk** (500/600/700) untuk semua `h1`-`h6`, judul halaman di topbar, dan wordmark SK4MART. Dipilih pemilik proyek.
 - **UI & teks (`--font-sans`)**: **Poppins** (400/500/600/700) untuk teks isi, label form, tombol, tabel, dan angka Rupiah. Dipilih pemilik proyek.
 - **Self-hosted**: Kedua font dibundel lewat paket `@fontsource` (subset latin) dan ikut di-build Vite ke `public/build/assets`, sehingga tidak ada request ke Google Fonts dan tetap tampil saat PWA offline (service worker cache-first untuk `/build/assets/`). Fallback ke font sistem bila file belum termuat.
 - **Monospace Struk (`font-mono`)**: Dipakai khusus pada panel *Live Preview Struk* dan halaman cetak thermal (`58mm` / `80mm`) untuk mensimulasikan grid karakter tetap printer ESC/POS (`32` atau `48` kolom per baris), bukan sebagai hiasan judul halaman.

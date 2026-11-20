@@ -13,13 +13,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#0072CE">
-    <meta name="description" content="Kamart - Sistem Kasir dan Inventaris Business Center">
+    <meta name="description" content="SK4MART - Sistem Kasir dan Inventaris Business Center">
 
     <title>{{ $title }} - {{ $storeSetting->store_name }}</title>
 
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png?v=4">
 
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])

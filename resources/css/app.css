@@ -84,6 +84,53 @@
     top: 1rem;
 }
 
+@media (min-width: 1024px) {
+    .kamart-sidebar {
+        width: 16rem;
+    }
+
+    html.sidebar-collapsed .kamart-sidebar {
+        width: 5rem;
+    }
+
+    html.sidebar-ready .kamart-sidebar {
+        transition: width 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html.sidebar-collapsed .kamart-sidebar-expanded {
+        display: none;
+    }
+
+    .kamart-sidebar-collapsed-only {
+        display: none;
+    }
+
+    html.sidebar-collapsed .kamart-sidebar-collapsed-only {
+        display: inline-flex;
+    }
+
+    html.sidebar-collapsed .kamart-sidebar-brand {
+        margin-inline: auto;
+    }
+
+    html.sidebar-collapsed .kamart-sidebar-link {
+        justify-content: center;
+        padding-inline: 0.5rem;
+    }
+
+    .kamart-sidebar-chevron {
+        transform: rotate(0deg);
+    }
+
+    html.sidebar-collapsed .kamart-sidebar-chevron {
+        transform: rotate(180deg);
+    }
+
+    html.sidebar-ready .kamart-sidebar-chevron {
+        transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

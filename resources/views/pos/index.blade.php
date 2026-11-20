@@ -19,49 +19,31 @@
 
 <x-layouts.app title="Kasir (POS)" :focus="$hasOpenShift">
     <div
-        class="space-y-5 pb-24 lg:pb-0"
+        class="space-y-5 pb-24 md:pb-0"
         x-data="kamartPosTerminal(@js($posConfig))"
         @keydown.escape.window="handleEscape()"
     >
-        {{-- Top POS Header & Shift Status --}}
-        <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div class="min-w-0">
-                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Kasir (POS)</h1>
-                    <p class="mt-0.5 text-sm text-slate-600">
-                        Tambah barang ke keranjang, buat pesanan pending, lalu konfirmasi lunas Tunai atau QRIS.
-                    </p>
-                </div>
+        @if (! $hasOpenShift)
+            {{-- Top POS Header & Shift Status (hidden while shift is active for focused POS layout) --}}
+            <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="min-w-0">
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Kasir (POS)</h1>
+                        <p class="mt-0.5 text-sm text-slate-600">
+                            Tambah barang ke keranjang, buat pesanan pending, lalu konfirmasi lunas Tunai atau QRIS.
+                        </p>
+                    </div>
 
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    @if ($hasOpenShift)
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
                         <a
-                            href="{{ route('shifts.index') }}"
-                            class="inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl border border-emerald-300 bg-[#DCFCE7] hover:bg-emerald-100 text-[#166534] text-xs font-semibold"
+                            href="{{ route('transactions.index') }}"
+                            class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold"
                         >
-                            <span class="w-2 h-2 rounded-full bg-[#16A34A]" aria-hidden="true"></span>
-                            <span>Shift #{{ $activeShift->id }} Aktif</span>
+                            Riwayat Transaksi
                         </a>
-                    @else
-                        <button
-                            type="button"
-                            @click="openShiftModal($el)"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
-                        >
-                            Buka Shift Kasir
-                        </button>
-                    @endif
-
-                    <a
-                        href="{{ route('transactions.index') }}"
-                        class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold"
-                    >
-                        Riwayat Transaksi
-                    </a>
+                    </div>
                 </div>
-            </div>
 
-            @if (! $hasOpenShift)
                 <div role="alert" class="mt-4 rounded-xl border border-amber-300 bg-[#FEF3C7] px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div class="min-w-0">
                         <p class="text-sm font-bold text-[#92400E]">Shift kasir belum dibuka</p>
@@ -75,18 +57,18 @@
                         Buka Shift Sekarang
                     </button>
                 </div>
-            @endif
-        </section>
+            </section>
+        @endif
 
-        {{-- Split-Screen Desktop Layout (>= 1024px) --}}
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {{-- Split-Screen Desktop & Landscape Tablet/Mobile Layout (>= 768px) --}}
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-5 items-start">
             {{-- Left Catalog Column --}}
-            <section aria-label="Katalog produk POS" class="lg:col-span-7 xl:col-span-8 min-w-0 space-y-4">
+            <section aria-label="Katalog produk POS" class="md:col-span-7 xl:col-span-8 min-w-0 space-y-4">
                 <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-end gap-2.5">
                         <div class="flex-1 min-w-0">
                             <label for="pos-search-input" class="block text-xs font-semibold text-slate-700 mb-1">
-                                Cari Produk (Nama atau Kode / Tekan Enter untuk SKU persis)
+                                Cari Produk
                             </label>
                             <input
                                 id="pos-search-input"
@@ -95,7 +77,7 @@
                                 x-model="search"
                                 @keydown.enter.prevent="handleSearchEnter()"
                                 placeholder="Ketik nama produk atau kode SKU..."
-                                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500"
+                                class="w-full min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500"
                             >
                         </div>
 
@@ -105,7 +87,7 @@
                                 x-show="search !== '' || selectedCategoryId !== 'all'"
                                 x-cloak
                                 @click="search = ''; selectedCategoryId = 'all'"
-                                class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold"
+                                class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold"
                             >
                                 Reset
                             </button>
@@ -114,10 +96,14 @@
                                 type="button"
                                 @click="refreshProducts()"
                                 :disabled="productsLoading"
-                                class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold"
+                                class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold"
                             >
-                                <span x-show="!productsLoading">Muat Ulang</span>
-                                <span x-show="productsLoading" x-cloak>Memuat...</span>
+                                <span x-show="!productsLoading">
+                                    <x-lucide-refresh-cw class="w-4 h-4 shrink-0" aria-hidden="true" />
+                                </span>
+                                <span x-show="productsLoading" x-cloak>
+                                    <x-lucide-refresh-cw class="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
+                                </span>
                             </button>
                         </div>
                     </div>
@@ -127,7 +113,7 @@
                         <button
                             type="button"
                             @click="selectedCategoryId = 'all'"
-                            class="min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors"
+                            class="min-h-11 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors"
                             :class="selectedCategoryId === 'all' ? 'border-[#0072CE] bg-[#0072CE] text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'"
                         >
                             Semua Kategori
@@ -136,7 +122,7 @@
                             <button
                                 type="button"
                                 @click="selectedCategoryId = '{{ $category->id }}'"
-                                class="min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors"
+                                class="min-h-11 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors"
                                 :class="selectedCategoryId === '{{ $category->id }}' ? 'border-[#0072CE] bg-[#0072CE] text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'"
                             >
                                 {{ $category->name }}
@@ -161,7 +147,7 @@
                         <button
                             type="button"
                             @click="refreshProducts()"
-                            class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg bg-[#DC2626] text-white text-xs font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg bg-[#DC2626] text-white text-xs font-semibold"
                         >
                             Coba Lagi
                         </button>
@@ -177,7 +163,7 @@
                         <button
                             type="button"
                             @click="search = ''; selectedCategoryId = 'all'"
-                            class="mt-4 inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                            class="mt-4 inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
                         >
                             Tampilkan Semua Produk
                         </button>
@@ -247,14 +233,14 @@
                 </div>
             </section>
 
-            {{-- Desktop Sticky Cart & Pending Panel (>= 1024px) --}}
-            <aside aria-label="Keranjang belanja dan antrean pending" class="hidden lg:block lg:col-span-5 xl:col-span-4 lg:sticky lg:top-20 min-w-0">
+            {{-- Desktop & Landscape Sticky Cart & Pending Panel (>= 768px) --}}
+            <aside aria-label="Keranjang belanja dan antrean pending" class="hidden md:block md:col-span-5 xl:col-span-4 md:sticky md:top-20 min-w-0">
                 @include('pos._cart-panel', ['isMobileDrawer' => false])
             </aside>
         </div>
 
-        {{-- Mobile Bottom Sticky Bar (< 1024px) --}}
-        <div class="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-slate-200 px-4 py-3 shadow-lg">
+        {{-- Portrait Mobile Bottom Sticky Bar (< 768px) --}}
+        <div class="md:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-slate-200 px-4 py-3 shadow-lg">
             <div class="flex items-center justify-between gap-3">
                 <div class="min-w-0">
                     <p class="text-xs font-medium text-slate-600">
@@ -288,14 +274,14 @@
             </div>
         </div>
 
-        {{-- Mobile Slide-Up Cart & Pending Drawer (< 1024px) --}}
+        {{-- Portrait Mobile Slide-Up Cart & Pending Drawer (< 768px) --}}
         <div
             x-show="mobileDrawerOpen"
             x-cloak
             role="dialog"
             aria-modal="true"
             aria-label="Keranjang belanja seluler"
-            class="lg:hidden fixed inset-0 z-40 flex items-end"
+            class="md:hidden fixed inset-0 z-40 flex items-end"
         >
             <div class="fixed inset-0 bg-slate-900/50" @click="mobileDrawerOpen = false" aria-hidden="true"></div>
             <div class="relative z-10 w-full max-h-[88dvh] overflow-y-auto rounded-t-2xl bg-white border-t border-slate-200 p-4 space-y-3">
@@ -336,9 +322,9 @@
                         type="button"
                         @click="closeShiftModal()"
                         aria-label="Tutup dialog buka shift"
-                        class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 text-sm font-semibold"
+                        class="inline-flex items-center justify-center min-w-9 min-h-9 rounded-lg border border-red-200 text-red-700 hover:bg-red-100 text-sm font-semibold"
                     >
-                        Tutup
+                        <x-lucide-x class="w-5 h-5 text-red-500" aria-hidden="true" />
                     </button>
                 </div>
 
@@ -346,7 +332,7 @@
                     @csrf
                     <input type="hidden" name="redirect_to" value="pos">
 
-                    <div>
+                    <div x-data="{ val: @js((string) old('opening_cash', '0')), get step() { const raw = String(this.val ?? '').trim(); if (raw === '') return '5000'; const n = Number(raw); return Number.isInteger(n) && n % 5000 === 0 ? '5000' : '0.01'; } }">
                         <label for="pos-opening-cash" class="block text-sm font-semibold text-slate-900 mb-1">
                             Modal Awal Kas (Rp)
                         </label>
@@ -356,10 +342,12 @@
                             type="number"
                             name="opening_cash"
                             min="0"
-                            step="0.01"
+                            step="5000"
+                            x-model="val"
+                            :step="step"
                             required
                             value="{{ old('opening_cash', '0') }}"
-                            class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                            class="w-full min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                         >
                         @error('opening_cash')
                             <p class="mt-1 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
@@ -423,16 +411,16 @@
                             Menunggu Pembayaran
                         </span>
                         <h2 id="payment-modal-title" class="mt-1.5 text-lg font-bold text-slate-900">
-                            Konfirmasi Pembayaran <span x-text="activePendingSale ? activePendingSale.invoice_number : ''"></span>
+                            Konfirmasi Pembayaran <span class="text-xs px-2 py-1 rounded-xl bg-slate-200 border border-slate-300" x-text="activePendingSale ? activePendingSale.invoice_number : ''"></span>
                         </h2>
                     </div>
                     <button
                         type="button"
                         @click="closePaymentModal()"
                         aria-label="Tutup modal pembayaran"
-                        class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-semibold"
+                        class="inline-flex items-center justify-center min-w-9 min-h-9 rounded-lg border border-red-200 text-red-700 hover:bg-red-100 text-xs font-semibold"
                     >
-                        Tutup
+                        <x-lucide-x class="w-5 h-5 text-red-500" />
                     </button>
                 </div>
 
@@ -457,7 +445,7 @@
                     <button
                         type="button"
                         @click="paymentMethod = 'cash'; paymentError = ''"
-                        class="min-h-[44px] px-3 py-2 rounded-xl border text-sm font-semibold transition-colors"
+                        class="min-h-11 px-3 py-2 rounded-xl border text-sm font-semibold transition-colors"
                         :class="paymentMethod === 'cash' ? 'border-[#0072CE] bg-[#EFF6FF] text-[#005BA6]' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
                     >
                         Pembayaran Tunai
@@ -465,7 +453,7 @@
                     <button
                         type="button"
                         @click="paymentMethod = 'qris'; paymentError = ''"
-                        class="min-h-[44px] px-3 py-2 rounded-xl border text-sm font-semibold transition-colors"
+                        class="min-h-11 px-3 py-2 rounded-xl border text-sm font-semibold transition-colors"
                         :class="paymentMethod === 'qris' ? 'border-[#0072CE] bg-[#EFF6FF] text-[#005BA6]' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
                     >
                         Pembayaran QRIS
@@ -486,7 +474,7 @@
                             step="0.01"
                             x-model="amountPaidInput"
                             placeholder="Masukkan nominal uang dari pembeli"
-                            class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-base font-semibold text-slate-900"
+                            class="w-full min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-base font-semibold text-slate-900"
                         >
                     </div>
 
@@ -494,7 +482,7 @@
                         <button
                             type="button"
                             @click="setExactCash()"
-                            class="min-h-[44px] px-3 py-1.5 rounded-lg border border-blue-200 bg-[#EFF6FF] hover:bg-blue-100 text-[#005BA6] text-xs font-semibold"
+                            class="min-h-11 px-3 py-1.5 rounded-lg border border-blue-200 bg-[#EFF6FF] hover:bg-blue-100 text-[#005BA6] text-xs font-semibold"
                         >
                             Uang Pas
                         </button>
@@ -502,7 +490,7 @@
                             <button
                                 type="button"
                                 @click="setQuickCash({{ $denom }})"
-                                class="min-h-[44px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold"
+                                class="min-h-11 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold"
                             >
                                 Rp {{ number_format($denom, 0, ',', '.') }}
                             </button>
@@ -532,8 +520,8 @@
                             >
                         </div>
                     @else
-                        <div class="rounded-xl border border-amber-300 bg-[#FEF3C7] p-3.5 text-xs font-medium text-[#92400E]">
-                            Gambar QRIS statis toko belum diunggah oleh Admin di menu Pengaturan Toko. Pastikan dana mutasi QRIS benar-benar masuk sebelum menekan Konfirmasi Lunas.
+                        <div class="rounded-xl border border-amber-300 bg-[#FEF3C7] p-3.5 text-sm font-medium text-[#92400E]">
+                            <span class="text-xs">Gambar QRIS toko belum diunggah oleh Admin di menu Pengaturan Toko. Pastikan dana mutasi QRIS benar-benar masuk sebelum menekan Konfirmasi Lunas.</span>
                         </div>
                     @endif
 
@@ -547,7 +535,7 @@
                             maxlength="100"
                             x-model="referenceNumber"
                             placeholder="Contoh: RRN 1234567890"
-                            class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                            class="w-full min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                         >
                     </div>
                 </div>
@@ -558,35 +546,36 @@
                     </div>
                 </template>
 
-                <div class="pt-2 flex flex-col sm:flex-row sm:flex-wrap gap-2">
+                <div class="pt-2 flex flex-col gap-2">
                     <button
                         type="button"
                         x-ref="confirmPaymentBtn"
                         @click="confirmPayment()"
                         :disabled="paymentLoading || (paymentMethod === 'cash' && isCashInsufficient())"
-                        class="flex-1 inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl bg-[#15803D] hover:bg-[#166534] disabled:opacity-50 text-white text-sm font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2.5 rounded-xl bg-[#15803D] hover:bg-[#166534] disabled:opacity-50 text-white text-sm font-semibold"
                     >
                         <span x-show="!paymentLoading">Konfirmasi Lunas</span>
                         <span x-show="paymentLoading" x-cloak>Memproses...</span>
                     </button>
-
-                    <button
-                        type="button"
-                        @click="holdPendingAndClose()"
-                        :disabled="paymentLoading"
-                        class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold"
-                    >
-                        Simpan Antrean Pending
-                    </button>
-
-                    <button
-                        type="button"
-                        @click="openCancelModal(activePendingSale, $el)"
-                        :disabled="paymentLoading"
-                        class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2.5 rounded-xl border border-red-300 bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold"
-                    >
-                        Batalkan
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            @click="holdPendingAndClose()"
+                            :disabled="paymentLoading"
+                            class="flex-1 inline-flex items-center justify-center min-h-11 px-3.5 py-2.5 rounded-xl border border-amber-300 bg-amber-400/10 hover:bg-amber-400/50 text-amber-400 text-sm font-semibold"
+                        >
+                            Simpan Antrean
+                        </button>
+    
+                        <button
+                            type="button"
+                            @click="openCancelModal(activePendingSale, $el)"
+                            :disabled="paymentLoading"
+                            class="flex-1 inline-flex items-center justify-center min-h-11 px-3.5 py-2.5 rounded-xl border border-red-300 bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-sm font-semibold"
+                        >
+                            Batalkan
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -696,7 +685,7 @@
                     </div>
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-slate-600">Kembalian</span>
-                        <span class="font-bold text-[#166534]" x-text="formatRupiah(lastConfirmedPayload?.sale?.payment?.change_amount || 0)"></span>
+                        <span class="font-bold text-[#166534] text-lg" x-text="formatRupiah(lastConfirmedPayload?.sale?.payment?.change_amount || 0)"></span>
                     </div>
                 </div>
 
@@ -721,7 +710,7 @@
                             <button
                                 type="button"
                                 @click="printConnectChooserOpen = !printConnectChooserOpen"
-                                class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-xs font-semibold"
+                                class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-xs font-semibold"
                             >
                                 Hubungkan Printer
                             </button>
@@ -729,7 +718,7 @@
                             <button
                                 type="button"
                                 @click="printViaSystemDialog()"
-                                class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg border border-amber-400 bg-white hover:bg-amber-50 text-[#92400E] text-xs font-semibold"
+                                class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-lg border border-amber-400 bg-white hover:bg-amber-50 text-[#92400E] text-xs font-semibold"
                             >
                                 Cetak via Dialog Sistem (<span x-text="lastConfirmedPayload?.receipt_paper_size || '58mm'"></span>)
                             </button>
@@ -737,7 +726,7 @@
                             <button
                                 type="button"
                                 @click="printNoticeStatus = ''; printConnectChooserOpen = false"
-                                class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold"
+                                class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold"
                             >
                                 Tutup
                             </button>
@@ -748,7 +737,7 @@
                                 type="button"
                                 :disabled="printBusy"
                                 @click="connectAndPrint('usb')"
-                                class="inline-flex items-center justify-center min-h-[44px] px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                                class="inline-flex items-center justify-center min-h-11 px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
                             >
                                 WebUSB
                             </button>
@@ -756,7 +745,7 @@
                                 type="button"
                                 :disabled="printBusy"
                                 @click="connectAndPrint('serial')"
-                                class="inline-flex items-center justify-center min-h-[44px] px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                                class="inline-flex items-center justify-center min-h-11 px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
                             >
                                 Web Serial
                             </button>
@@ -764,7 +753,7 @@
                                 type="button"
                                 :disabled="printBusy"
                                 @click="connectAndPrint('bluetooth')"
-                                class="inline-flex items-center justify-center min-h-[44px] px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                                class="inline-flex items-center justify-center min-h-11 px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
                             >
                                 Bluetooth BLE
                             </button>
@@ -772,7 +761,7 @@
                                 type="button"
                                 :disabled="printBusy"
                                 @click="connectAndPrint('rawbt')"
-                                class="inline-flex items-center justify-center min-h-[44px] px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                                class="inline-flex items-center justify-center min-h-11 px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
                             >
                                 RawBT Android
                             </button>
@@ -785,7 +774,7 @@
                         type="button"
                         @click="triggerManualPrint()"
                         :disabled="printBusy"
-                        class="flex-1 inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                        class="flex-1 inline-flex items-center justify-center min-h-11 px-4 py-2.5 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
                     >
                         Cetak Struk
                     </button>
@@ -796,7 +785,7 @@
                         :href="lastConfirmedPayload?.print_url || '#'"
                         target="_blank"
                         rel="noopener"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
                     >
                         Cetak via Dialog Sistem
                     </a>
@@ -805,18 +794,18 @@
                         x-show="Boolean(lastConfirmedPayload?.receipt_url)"
                         x-cloak
                         :href="lastConfirmedPayload?.receipt_url || '#'"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
+                        class="w-full inline-flex items-center justify-center min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
                     >
                         Detail Transaksi
                     </a>
-
+                    <div class="w-full h-px bg-slate-300 my-1"></div>
                     <button
                         type="button"
                         x-ref="successDoneBtn"
                         @click="closeSuccessModal()"
-                        class="w-full inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-900 text-sm font-semibold"
+                        class="w-full inline-flex items-center justify-center min-h-11 px-4 py-2.5 rounded-xl border border-red-300 bg-red-50 hover:bg-red-100 text-red-900 text-sm font-semibold"
                     >
-                        Transaksi Baru
+                        Tutup
                     </button>
                 </div>
             </div>

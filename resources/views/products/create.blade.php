@@ -7,7 +7,7 @@
                         Tambah Produk
                     </h1>
                     <p class="mt-1 text-sm text-slate-600">
-                        Lengkapi detail barang, harga jual, stok awal, dan foto opsional untuk katalog Kamart.
+                        Lengkapi detail barang, harga jual, stok awal, dan foto opsional untuk katalog SK4MART.
                     </p>
                 </div>
 

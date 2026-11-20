@@ -23,7 +23,7 @@
                 </div>
                 <a
                     href="{{ route('users.index') }}"
-                    class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold shrink-0"
+                    class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold shrink-0"
                 >
                     Kembali ke Daftar
                 </a>
@@ -72,7 +72,7 @@
                         maxlength="100"
                         required
                         @error('name') aria-invalid="true" aria-describedby="edit-name-error" @enderror
-                        class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('name') ? 'border-[#DC2626]' : 'border-slate-300' }}"
+                        class="w-full min-h-11 px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('name') ? 'border-[#DC2626]' : 'border-slate-300' }}"
                     >
                     @error('name')
                         <p id="edit-name-error" class="mt-1 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
@@ -92,7 +92,7 @@
                             maxlength="50"
                             required
                             @error('username') aria-invalid="true" aria-describedby="edit-username-error" @enderror
-                            class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('username') ? 'border-[#DC2626]' : 'border-slate-300' }}"
+                            class="w-full min-h-11 px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('username') ? 'border-[#DC2626]' : 'border-slate-300' }}"
                         >
                         @error('username')
                             <p id="edit-username-error" class="mt-1 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
@@ -110,7 +110,7 @@
                             value="{{ $safeOld('email', $managedUser->email ?? '') }}"
                             maxlength="255"
                             @error('email') aria-invalid="true" aria-describedby="edit-email-error" @enderror
-                            class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('email') ? 'border-[#DC2626]' : 'border-slate-300' }}"
+                            class="w-full min-h-11 px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('email') ? 'border-[#DC2626]' : 'border-slate-300' }}"
                         >
                         @error('email')
                             <p id="edit-email-error" class="mt-1 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
@@ -127,7 +127,7 @@
                         name="role"
                         required
                         @error('role') aria-invalid="true" aria-describedby="edit-role-error" @enderror
-                        class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('role') ? 'border-[#DC2626]' : 'border-slate-300' }}"
+                        class="w-full min-h-11 px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('role') ? 'border-[#DC2626]' : 'border-slate-300' }}"
                     >
                         <option value="kasir" @selected($currentRole === 'kasir')>Kasir (Operasional POS &amp; Shift)</option>
                         <option value="admin" @selected($currentRole === 'admin')>Admin (Akses Penuh Toko)</option>
@@ -139,7 +139,7 @@
 
                 <div>
                     <input type="hidden" name="is_active" value="0">
-                    <label class="inline-flex items-center gap-2.5 min-h-[44px] text-sm font-medium text-slate-900">
+                    <label class="inline-flex items-center gap-2.5 min-h-11 text-sm font-medium text-slate-900">
                         <input
                             type="checkbox"
                             name="is_active"
@@ -157,7 +157,7 @@
                 <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center gap-3">
                     <button
                         type="submit"
-                        class="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-5 py-2.5 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
                     >
                         Simpan Perubahan
                     </button>
@@ -191,13 +191,13 @@
                                 required
                                 placeholder="Minimal 6 karakter"
                                 @error('password') aria-invalid="true" aria-describedby="reset-password-error" @enderror
-                                class="w-full min-h-[44px] pl-3.5 pr-20 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('password') ? 'border-[#DC2626]' : 'border-slate-300' }}"
+                                class="w-full min-h-11 pl-3.5 pr-20 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('password') ? 'border-[#DC2626]' : 'border-slate-300' }}"
                             >
                             <button
                                 type="button"
                                 @click="showNewPassword = !showNewPassword"
                                 :aria-pressed="showNewPassword.toString()"
-                                class="absolute inset-y-0 right-0 inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-3 rounded-r-xl text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                                class="absolute inset-y-0 right-0 inline-flex items-center justify-center min-w-11 min-h-11 px-3 rounded-r-xl text-xs font-semibold text-slate-700 hover:bg-slate-100"
                             >
                                 <span x-text="showNewPassword ? 'Sembunyi' : 'Lihat'">Lihat</span>
                             </button>
@@ -218,7 +218,7 @@
                             minlength="6"
                             required
                             placeholder="Ulangi password baru"
-                            class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                            class="w-full min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                         >
                     </div>
                 </div>
@@ -226,7 +226,7 @@
                 <div class="pt-2">
                     <button
                         type="submit"
-                        class="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold"
                     >
                         Simpan Password Baru
                     </button>

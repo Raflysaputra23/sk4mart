@@ -75,13 +75,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#0072CE">
-    <meta name="description" content="Kamart - Sistem Kasir dan Inventaris Business Center">
+    <meta name="description" content="SK4MART - Sistem Kasir dan Inventaris Business Center">
 
     <title>{{ $title }} - {{ $storeSetting->store_name }}</title>
 
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png?v=4">
+
+    <script>
+        (function () {
+            try {
+                if (window.localStorage.getItem('kamart.sidebarCollapsed') === 'true') {
+                    document.documentElement.classList.add('sidebar-collapsed');
+                }
+            } catch (e) {}
+        })();
+    </script>
 
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -89,7 +99,7 @@
 </head>
 <body
     class="min-h-dvh bg-[#F8FAFC] text-[#0F172A] antialiased"
-    x-data="kamartShell()"
+    x-data="kamartShell({ focus: @js((bool) $focus) })"
     @keydown.escape.window="closeMobileMenu(); userMenuOpen = false"
 >
     <a href="#main-content" class="skip-link">Langsung ke konten utama</a>
@@ -99,15 +109,14 @@
         {{-- Desktop Collapsible Sidebar (>= 1024px) --}}
         <aside
             aria-label="Navigasi samping desktop"
-            class="no-print hidden lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:flex lg:flex-col lg:shrink-0 bg-white border-r border-slate-200 transition-[width] duration-150"
-            :class="sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'"
+            class="kamart-sidebar no-print hidden lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:flex lg:flex-col lg:shrink-0 bg-white border-r border-slate-200"
         >
             <div class="h-16 px-4 flex items-center justify-between border-b border-slate-200">
-                <a href="{{ route('dashboard') }}" class="flex items-center min-w-0 rounded-lg focus-visible:outline-2" :class="sidebarCollapsed ? 'mx-auto' : ''">
-                    <span x-show="!sidebarCollapsed">
+                <a href="{{ route('dashboard') }}" class="kamart-sidebar-brand flex items-center min-w-0 rounded-lg focus-visible:outline-2">
+                    <span class="kamart-sidebar-expanded">
                         <x-kamart-logo size="sm" :setting="$storeSetting" />
                     </span>
-                    <span x-show="sidebarCollapsed" x-cloak>
+                    <span class="kamart-sidebar-collapsed-only">
                         <x-kamart-logo size="sm" :setting="$storeSetting" :show-wordmark="false" :compact="true" />
                     </span>
                 </a>
@@ -116,10 +125,7 @@
             <nav aria-label="Menu utama" class="flex-1 overflow-y-auto px-3 py-4 space-y-5">
                 @foreach ($visibleGroups as $group)
                     <div>
-                        <p
-                            x-show="!sidebarCollapsed"
-                            class="px-3 mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600"
-                        >
+                        <p class="kamart-sidebar-expanded px-3 mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600">
                             {{ $group['heading'] }}
                         </p>
                         <ul class="space-y-1">
@@ -130,18 +136,14 @@
                                         title="{{ $item['label'] }}"
                                         aria-label="{{ $item['label'] }}"
                                         @if ($item['active']) aria-current="page" @endif
-                                        class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-lg text-sm transition-colors {{ $item['active'] ? 'bg-[#EFF6FF] text-[#005BA6] font-semibold border-l-4 border-[#0072CE]' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-medium' }}"
-                                        :class="sidebarCollapsed ? 'justify-center px-2' : ''"
+                                        class="kamart-sidebar-link flex items-center gap-3 min-h-11 px-3 py-2 rounded-lg text-sm transition-colors {{ $item['active'] ? 'bg-[#EFF6FF] text-[#005BA6] font-semibold border-l-4 border-[#0072CE]' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-medium' }}"
                                     >
                                         @include('layouts.partials.nav-icon', ['icon' => $item['icon']])
-                                        <span x-show="!sidebarCollapsed" class="flex-1 truncate">
+                                        <span class="kamart-sidebar-expanded flex-1 truncate">
                                             {{ $item['label'] }}
                                         </span>
                                         @if ($item['isStub'])
-                                            <span
-                                                x-show="!sidebarCollapsed"
-                                                class="px-1.5 py-0.5 text-[11px] font-medium rounded bg-slate-100 text-slate-700 shrink-0"
-                                            >
+                                            <span class="kamart-sidebar-expanded px-1.5 py-0.5 text-[11px] font-medium rounded bg-slate-100 text-slate-700 shrink-0">
                                                 Segera
                                             </span>
                                         @endif
@@ -158,12 +160,10 @@
                     type="button"
                     data-pwa-install
                     hidden
-                    class="w-full flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-xs font-semibold transition-colors"
+                    class="w-full flex items-center justify-center gap-2 min-h-11 px-3 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-xs font-semibold transition-colors"
                 >
-                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-                    </svg>
-                    <span x-show="!sidebarCollapsed">Install Kamart</span>
+                    <x-lucide-download class="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span class="kamart-sidebar-expanded">Install SK4MART</span>
                 </button>
 
                 <button
@@ -171,20 +171,13 @@
                     @click="toggleSidebar()"
                     :aria-expanded="(!sidebarCollapsed).toString()"
                     aria-label="Ciutkan atau lebarkan menu samping"
-                    class="w-full flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-semibold transition-colors"
+                    class="w-full flex items-center justify-center gap-2 min-h-11 px-3 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-semibold transition-colors"
                 >
-                    <svg
-                        class="w-4 h-4 shrink-0 transition-transform duration-150"
-                        :class="sidebarCollapsed ? 'rotate-180' : ''"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.75"
+                    <x-lucide-chevron-left
+                        class="kamart-sidebar-chevron w-4 h-4 shrink-0"
                         aria-hidden="true"
-                    >
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 6l-6 6 6 6" />
-                    </svg>
-                    <span x-show="!sidebarCollapsed">Ciutkan Menu</span>
+                    />
+                    <span class="kamart-sidebar-expanded">Ciutkan</span>
                 </button>
             </div>
         </aside>
@@ -217,9 +210,7 @@
                         aria-label="Tutup menu navigasi"
                         class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
                     >
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" />
-                        </svg>
+                        <x-lucide-x class="w-5 h-5" aria-hidden="true" />
                     </button>
                 </div>
 
@@ -260,10 +251,8 @@
                         hidden
                         class="w-full flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-sm font-semibold"
                     >
-                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-                        </svg>
-                        <span>Install Kamart</span>
+                        <x-lucide-download class="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>Install SK4MART</span>
                     </button>
 
                     @if ($user)
@@ -297,11 +286,10 @@
                         @if ($focus)
                             <a
                                 href="{{ route('dashboard') }}"
+                                @click="exitPosMode()"
                                 class="inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 text-sm font-medium shrink-0"
                             >
-                                <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6" />
-                                </svg>
+                                <x-lucide-chevron-left class="w-5 h-5 shrink-0" aria-hidden="true" />
                                 <span>Keluar POS</span>
                             </a>
                         @else
@@ -314,22 +302,27 @@
                             aria-label="Buka menu navigasi"
                             class="lg:hidden inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 text-sm font-medium shrink-0"
                         >
-                            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
-                            </svg>
+                            <x-lucide-menu class="w-5 h-5 shrink-0" aria-hidden="true" />
                             <span>Menu</span>
                         </button>
                         @endif
 
-                        <span class="font-display text-sm sm:text-base font-semibold text-slate-900 truncate">
-                            {{ $title }}
-                        </span>
+                        @if ($focus)
+                            <h1 class="font-display text-sm sm:text-base font-semibold text-slate-900 truncate">
+                                {{ $title }}
+                            </h1>
+                        @else
+                            <span class="font-display text-sm sm:text-base font-semibold text-slate-900 truncate">
+                                {{ $title }}
+                            </span>
+                        @endif
                     </div>
 
                     <div class="flex items-center gap-2 sm:gap-3 shrink-0">
                         @if (Route::has('shifts.index'))
                             <a
                                 href="{{ route('shifts.index') }}"
+                                @if ($focus) @click="exitPosMode()" @endif
                                 class="hidden sm:inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border text-xs font-semibold transition-colors {{ $activeShift ? 'bg-[#DCFCE7] border-emerald-300 text-[#166534] hover:bg-emerald-100' : 'bg-[#FEF3C7] border-amber-300 text-[#92400E] hover:bg-amber-100' }}"
                             >
                                 <span class="w-2 h-2 rounded-full {{ $activeShift ? 'bg-[#16A34A]' : 'bg-[#D97706]' }}" aria-hidden="true"></span>
@@ -339,16 +332,34 @@
 
                         <x-printer-status-badge />
 
+                        @if ($focus)
+                            <button
+                                type="button"
+                                x-show="fullscreenSupported"
+                                @click="toggleFullscreen()"
+                                :aria-pressed="isFullscreen.toString()"
+                                :aria-label="isFullscreen ? 'Keluar dari mode layar penuh' : 'Masuk ke mode layar penuh'"
+                                :title="isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh (tutup bar URL)'"
+                                class="inline-flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] px-2.5 sm:px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold transition-colors shrink-0"
+                            >
+                                <span x-show="!isFullscreen" class="inline-flex">
+                                    <x-lucide-maximize class="w-4 h-4 shrink-0" aria-hidden="true" />
+                                </span>
+                                <span x-show="isFullscreen" x-cloak class="inline-flex">
+                                    <x-lucide-minimize class="w-4 h-4 shrink-0" aria-hidden="true" />
+                                </span>
+                                <span class="hidden md:inline" x-text="isFullscreen ? 'Keluar Penuh' : 'Layar Penuh'">Layar Penuh</span>
+                            </button>
+                        @endif
+
                         <button
                             type="button"
                             data-pwa-install
                             hidden
                             class="hidden sm:inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg bg-[#EFF6FF] border border-blue-200 text-[#005BA6] hover:bg-blue-100 text-xs font-semibold transition-colors"
                         >
-                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-                            </svg>
-                            <span>Install Kamart</span>
+                            <x-lucide-download class="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <span>Install SK4MART</span>
                         </button>
 
                         @if ($user)
@@ -367,9 +378,7 @@
                                         <span class="block text-xs font-semibold text-slate-900 truncate max-w-[120px]">{{ $user->name }}</span>
                                         <span class="block text-[11px] font-medium text-slate-600">{{ $isAdmin ? 'Admin' : 'Kasir' }}</span>
                                     </span>
-                                    <svg class="w-4 h-4 text-slate-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
-                                    </svg>
+                                    <x-lucide-chevron-down class="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
                                 </button>
 
                                 <div
@@ -399,6 +408,42 @@
             </header>
 
             <main id="main-content" tabindex="-1" class="flex-1 w-full mx-auto px-4 sm:px-6 {{ $focus ? 'py-4 lg:px-6' : 'max-w-7xl py-6 lg:px-8' }}">
+                @if ($focus)
+                    <div
+                        x-show="isTouchDevice && isPortrait && !landscapeHintDismissed"
+                        x-cloak
+                        role="region"
+                        aria-label="Saran orientasi layar landscape"
+                        class="no-print mb-4 rounded-xl border border-blue-200 bg-[#EFF6FF] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs text-[#005BA6]"
+                    >
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <x-lucide-rotate-cw class="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <span x-show="orientationLockSupported">Putar ke mode landscape atau ketuk tombol di samping agar layar kasir lebih lega.</span>
+                            <span x-show="!orientationLockSupported" x-cloak>Putar perangkat ke posisi miring (landscape) untuk tampilan kasir 2 kolom yang lebih lega.</span>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button
+                                type="button"
+                                x-show="orientationLockSupported"
+                                @click="enterPosLandscapeMode()"
+                                class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-xs font-semibold transition-colors"
+                            >
+                                <x-lucide-maximize class="w-4 h-4 shrink-0" aria-hidden="true" />
+                                <span>Mode Penuh &amp; Landscape</span>
+                            </button>
+                            <button
+                                type="button"
+                                @click="landscapeHintDismissed = true"
+                                aria-label="Tutup saran orientasi landscape"
+                                class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-blue-200 bg-white hover:bg-blue-50 text-[#005BA6]"
+                            >
+                                <x-lucide-x class="w-4 h-4 shrink-0" aria-hidden="true" />
+                            </button>
+                        </div>
+                    </div>
+                @endif
+
                 @if (session('status'))
                     <div role="status" class="mb-6 rounded-xl border border-blue-200 bg-[#EFF6FF] px-4 py-3 text-sm font-medium text-[#005BA6]">
                         {{ session('status') }}

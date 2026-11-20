@@ -116,29 +116,17 @@
                     <h1 class="text-2xl font-bold tracking-tight text-slate-900">
                         Selamat datang, {{ $user->name }}
                     </h1>
-                    <p class="mt-1 text-sm text-slate-600">
+                    <p class="mt-1 text-sm text-slate-600 max-w-md">
                         Anda masuk sebagai <span class="font-semibold text-slate-900">Admin</span> di {{ $storeSetting->store_name }}. Pantau penjualan lunas, antrean pending, dan kondisi stok toko hari ini.
                     </p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5 shrink-0">
                     <a
-                        href="{{ route('pos.index') }}"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
-                    >
-                        Buka Layar POS
-                    </a>
-                    <a
-                        href="{{ route('shifts.index') }}"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition-colors"
-                    >
-                        {{ $activeShift ? 'Lihat Shift Aktif' : 'Buka Shift Kasir' }}
-                    </a>
-                    <a
                         href="{{ route('reports.index') }}"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-sm font-semibold transition-colors"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2.5 rounded-xl bg-[#EFF6FF] text-[#005BA6] border border-[#005BA6]/20 hover:bg-blue-100 text-sm font-semibold transition-colors"
                     >
-                        Buka Laporan Lengkap
+                        Buka Laporan
                     </a>
                 </div>
             </div>
@@ -155,7 +143,7 @@
                         {{ $formatRupiah($todaySummary['revenue']) }}
                     </p>
                     <p class="mt-1 text-sm font-medium text-[#005BA6]">
-                        {{ $todaySummary['count'] }} transaksi lunas (berdasarkan waktu pelunasan)
+                        {{ $todaySummary['count'] }} transaksi lunas
                     </p>
                 </div>
 

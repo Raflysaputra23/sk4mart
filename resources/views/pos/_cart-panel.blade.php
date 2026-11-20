@@ -10,7 +10,7 @@
             role="tab"
             :aria-selected="(rightTab === 'cart').toString()"
             @click="rightTab = 'cart'"
-            class="flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl text-sm font-semibold transition-colors"
+            class="flex-1 inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 rounded-xl text-sm font-semibold transition-colors"
             :class="rightTab === 'cart' ? 'bg-[#0072CE] text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'"
         >
             <span>Keranjang</span>
@@ -26,10 +26,10 @@
             role="tab"
             :aria-selected="(rightTab === 'pending').toString()"
             @click="rightTab = 'pending'"
-            class="flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl text-sm font-semibold transition-colors"
+            class="flex-1 inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 rounded-xl text-sm font-semibold transition-colors"
             :class="rightTab === 'pending' ? 'bg-[#0072CE] text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'"
         >
-            <span>Antrean Pending</span>
+            <span>Antrean</span>
             <span
                 class="px-2 py-0.5 rounded-full text-xs font-bold"
                 :class="rightTab === 'pending' ? 'bg-white/20 text-white' : 'bg-[#FEF3C7] text-[#92400E]'"
@@ -55,9 +55,9 @@
 
         <template x-if="cart.length > 0">
             <div class="space-y-3">
-                <div class="{{ $isMobileDrawer ? 'max-h-[40dvh]' : 'max-h-[360px]' }} overflow-y-auto divide-y divide-slate-200 pr-1">
+                <div class="{{ $isMobileDrawer ? 'max-h-[40dvh]' : 'max-h-90' }} overflow-y-auto divide-y divide-slate-200 pr-1">
                     <template x-for="item in cart" :key="item.product_id">
-                        <div class="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-3">
+                        <div class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
                             <div class="min-w-0 flex-1">
                                 <p class="text-sm font-semibold text-slate-900 truncate" x-text="item.name"></p>
                                 <p class="text-xs text-slate-600">
@@ -73,40 +73,39 @@
                                     type="button"
                                     @click="decrementQty(item)"
                                     :aria-label="'Kurangi jumlah ' + item.name"
-                                    class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-bold"
+                                    class="inline-flex items-center justify-center min-w-9 min-h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-bold"
                                 >
-                                    -
+                                    <x-lucide-minus class="w-4 h-4" aria-hidden="true" />
                                 </button>
                                 <span class="w-8 text-center text-sm font-bold text-slate-900" x-text="item.quantity"></span>
                                 <button
                                     type="button"
                                     @click="incrementQty(item)"
                                     :aria-label="'Tambah jumlah ' + item.name"
-                                    class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-bold"
+                                    class="inline-flex items-center justify-center min-w-9 min-h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-bold"
                                 >
-                                    +
+                                    <x-lucide-plus class="w-4 h-4" aria-hidden="true" />
                                 </button>
                                 <button
                                     type="button"
                                     @click="removeItem(item.product_id)"
                                     :aria-label="'Hapus ' + item.name + ' dari keranjang'"
-                                    class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-red-200 bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold px-2"
+                                    class="inline-flex items-center justify-center min-w-9 min-h-9 rounded-lg border border-red-200 bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold px-2"
                                 >
-                                    Hapus
+                                    <x-lucide-trash class="w-4 h-4" aria-hidden="true" />
                                 </button>
                             </div>
                         </div>
                     </template>
                 </div>
 
-                {{-- Method Preselection --}}
                 <div class="pt-3 border-t border-slate-200 space-y-2">
                     <p class="text-xs font-semibold text-slate-700">Metode Pembayaran Awal</p>
                     <div class="grid grid-cols-2 gap-2">
                         <button
                             type="button"
                             @click="preferredMethod = 'cash'"
-                            class="min-h-[44px] px-3 py-2 rounded-xl border text-sm font-semibold transition-colors"
+                            class="min-h-11 px-3 py-2 rounded-xl border text-sm font-semibold transition-colors"
                             :class="preferredMethod === 'cash' ? 'border-[#0072CE] bg-[#EFF6FF] text-[#005BA6]' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
                         >
                             Tunai
@@ -114,15 +113,14 @@
                         <button
                             type="button"
                             @click="preferredMethod = 'qris'"
-                            class="min-h-[44px] px-3 py-2 rounded-xl border text-sm font-semibold transition-colors"
+                            class="min-h-11 px-3 py-2 rounded-xl border text-sm font-semibold transition-colors"
                             :class="preferredMethod === 'qris' ? 'border-[#0072CE] bg-[#EFF6FF] text-[#005BA6]' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
                         >
-                            QRIS Statis
+                            QRIS
                         </button>
                     </div>
                 </div>
 
-                {{-- Total & Checkout CTA --}}
                 <div class="pt-3 border-t border-slate-200 space-y-3">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-sm font-medium text-slate-600">Total Tagihan (<span x-text="cartCount()"></span> item)</span>
@@ -134,7 +132,7 @@
                             type="button"
                             @click="submitCheckout($el)"
                             :disabled="checkoutLoading || cart.length === 0 || !hasOpenShift"
-                            class="flex-1 inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-50 text-white text-sm font-semibold transition-colors"
+                            class="flex-1 inline-flex items-center justify-center min-h-11 px-4 py-2.5 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-50 text-white text-sm font-semibold transition-colors"
                         >
                             <span x-show="!checkoutLoading">Bayar</span>
                             <span x-show="checkoutLoading" x-cloak>Memproses...</span>
@@ -144,7 +142,7 @@
                             type="button"
                             @click="clearCart()"
                             :disabled="checkoutLoading"
-                            class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold transition-colors"
+                            class="inline-flex items-center justify-center min-h-11 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold transition-colors"
                         >
                             Kosongkan
                         </button>
@@ -156,16 +154,20 @@
 
     {{-- Pending Queue View --}}
     <div x-show="rightTab === 'pending'" x-cloak class="p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-            <p class="text-xs font-semibold text-slate-600">Daftar pesanan menunggu pelunasan</p>
+        <div class="flex items-start justify-between gap-2">
+            <p class="text-xs font-semibold text-slate-600 max-w-40">Daftar pesanan menunggu pelunasan</p>
             <button
                 type="button"
                 @click="refreshPending()"
                 :disabled="pendingLoading"
-                class="inline-flex items-center justify-center min-h-[44px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold"
+                class="inline-flex items-center justify-center min-h-9 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold"
             >
-                <span x-show="!pendingLoading">Muat Ulang</span>
-                <span x-show="pendingLoading" x-cloak>Memuat...</span>
+                <span x-show="!pendingLoading">
+                    <x-lucide-refresh-cw class="w-4 h-4 shrink-0" aria-hidden="true" />
+                </span>
+                <span x-show="pendingLoading" x-cloak>
+                    <x-lucide-refresh-cw class="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
+                </span>
             </button>
         </div>
 

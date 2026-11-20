@@ -49,7 +49,7 @@ class AuthController extends Controller
         ActivityLogger::log(
             $request->user(),
             'login',
-            'Pengguna berhasil masuk ke sistem Kamart.',
+            'Pengguna berhasil masuk ke sistem SK4MART.',
             $request->ip()
         );
 
@@ -64,7 +64,7 @@ class AuthController extends Controller
             ActivityLogger::log(
                 $user,
                 'logout',
-                'Pengguna keluar dari sistem Kamart.',
+                'Pengguna keluar dari sistem SK4MART.',
                 $request->ip()
             );
         }

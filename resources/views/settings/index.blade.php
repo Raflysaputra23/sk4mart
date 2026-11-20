@@ -53,7 +53,7 @@
             printerStatus: 'disconnected',
             printerMode: 'system',
             printerDeviceName: '',
-            printerLabel: 'Mode Cetak Sistem / Belum Terhubung',
+            printerLabel: 'Belum Terhubung',
             printerBusy: false,
             printerMessage: '',
             printerError: '',
@@ -111,7 +111,7 @@
                 this.printerStatus = state.status || 'disconnected';
                 this.printerMode = state.mode || 'system';
                 this.printerDeviceName = state.deviceName || '';
-                this.printerLabel = state.label || 'Mode Cetak Sistem / Belum Terhubung';
+                this.printerLabel = state.label || 'Belum Terhubung';
             },
 
             async runPrinterCommand(fn, successMsg = '') {
@@ -139,11 +139,11 @@
             async runTestPrint() {
                 await this.runPrinterCommand(
                     (bridge) => bridge.testPrint({
-                        store_name: this.storeName || 'Kamart',
+                        store_name: this.storeName || 'SK4MART',
                         address: this.address,
                         phone: this.phone,
                         logo_url: this.activeLogoPreviewUrl(),
-                        receipt_title: this.receiptTitle || 'KAMART - BUSINESS CENTER',
+                        receipt_title: this.receiptTitle || 'SK4MART - BUSINESS CENTER',
                         receipt_footer: this.receiptFooter,
                         show_logo_on_receipt: this.showLogoOnReceipt,
                         receipt_paper_size: this.paperSize,
@@ -159,7 +159,7 @@
                     this.printerStatus = detail.status || 'disconnected';
                     this.printerMode = detail.mode || 'system';
                     this.printerDeviceName = detail.deviceName || '';
-                    this.printerLabel = detail.label || 'Mode Cetak Sistem / Belum Terhubung';
+                    this.printerLabel = detail.label || 'Belum Terhubung';
                 });
             }
         }"
@@ -290,7 +290,13 @@
                                         >
                                     </template>
                                     <template x-if="!activeLogoPreviewUrl()">
-                                        <span class="text-[11px] font-semibold text-slate-600 text-center px-1">Default Kamart</span>
+                                        <img
+                                            src="/icons/icon-192.png?v=4"
+                                            alt="Logo bawaan SK4MART"
+                                            width="64"
+                                            height="64"
+                                            class="w-16 h-16 object-contain"
+                                        >
                                     </template>
                                 </div>
 
@@ -313,7 +319,7 @@
                                                 x-model="removeLogo"
                                                 class="w-4 h-4 rounded border-slate-300 text-[#DC2626]"
                                             >
-                                            <span>Hapus logo unggahan saat ini (kembali ke ikon bawaan Kamart)</span>
+                                            <span>Hapus logo unggahan saat ini (kembali ke ikon bawaan SK4MART)</span>
                                         </label>
                                     @endif
                                 </div>
@@ -459,7 +465,7 @@
                                 rows="3"
                                 maxlength="1000"
                                 x-model="receiptFooter"
-                                placeholder="Contoh: Terima kasih telah berbelanja di Kamart."
+                                placeholder="Contoh: Terima kasih telah berbelanja di SK4MART."
                                 class="w-full px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('receipt_footer') ? 'border-[#DC2626]' : 'border-slate-300' }}"
                             ></textarea>
                             @error('receipt_footer')
@@ -480,7 +486,7 @@
                                 >
                                 <span class="min-w-0">
                                     <span class="block text-sm font-semibold text-slate-900">Tampilkan Logo pada Struk</span>
-                                    <span class="block text-xs text-slate-600">Menampilkan logo unggahan atau ikon Kamart di bagian atas struk thermal dan cetak sistem.</span>
+                                    <span class="block text-xs text-slate-600">Menampilkan logo unggahan atau ikon SK4MART di bagian atas struk thermal dan cetak sistem.</span>
                                 </span>
                             </label>
 
@@ -559,21 +565,18 @@
                                     >
                                 </template>
                                 <template x-if="!activeLogoPreviewUrl()">
-                                    <svg viewBox="0 0 40 40" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg" class="mx-auto w-8 h-8" aria-hidden="true">
-                                        <rect width="40" height="40" rx="8" fill="#0F172A" />
-                                        <path d="M9.5 10.5H30.5L32.5 16.5H7.5L9.5 10.5Z" fill="#FFFFFF" />
-                                        <circle cx="11.25" cy="16.75" r="2.75" fill="#FFFFFF" />
-                                        <circle cx="17.08" cy="16.75" r="2.75" fill="#FFFFFF" />
-                                        <circle cx="22.92" cy="16.75" r="2.75" fill="#FFFFFF" />
-                                        <circle cx="28.75" cy="16.75" r="2.75" fill="#FFFFFF" />
-                                        <rect x="10" y="20" width="20" height="12" rx="2.5" fill="#FFFFFF" />
-                                        <path d="M16 22.5V29.5M16 26L21 22.5M18 25.5L22 29.5" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-                                    </svg>
+                                    <img
+                                        src="/icons/icon-192.png?v=4"
+                                        alt="Pratinjau logo bawaan SK4MART"
+                                        width="40"
+                                        height="40"
+                                        class="mx-auto w-10 h-10 object-contain grayscale contrast-125"
+                                    >
                                 </template>
                             </div>
 
                             <div class="text-center space-y-0.5">
-                                <p class="text-xs font-bold break-words" x-text="receiptTitle || 'KAMART - BUSINESS CENTER'"></p>
+                                <p class="text-xs font-bold break-words" x-text="receiptTitle || 'SK4MART - BUSINESS CENTER'"></p>
                                 <p x-show="address.trim() !== ''" class="whitespace-pre-line break-words text-[10px]" x-text="address"></p>
                                 <p x-show="phone.trim() !== ''" class="text-[10px]">Telp: <span x-text="phone"></span></p>
                             </div>
@@ -665,7 +668,7 @@
                                 }"
                                 aria-hidden="true"
                             ></span>
-                            <span class="truncate" x-text="printerLabel">Mode Cetak Sistem / Belum Terhubung</span>
+                            <span class="truncate" x-text="printerLabel">Belum Terhubung</span>
                         </div>
                     </div>
 

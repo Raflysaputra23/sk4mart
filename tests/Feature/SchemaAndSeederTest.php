@@ -27,7 +27,7 @@ class SchemaAndSeederTest extends TestCase
         $this->seed();
         $this->assertDatabaseHas('users', ['username' => 'admin', 'role' => 'admin', 'is_active' => true]);
         $this->assertDatabaseHas('users', ['username' => 'kasir', 'role' => 'kasir', 'is_active' => true]);
-        $this->assertDatabaseHas('store_settings', ['store_name' => 'Kamart', 'receipt_paper_size' => '58mm']);
+        $this->assertDatabaseHas('store_settings', ['store_name' => 'SK4MART', 'receipt_paper_size' => '58mm']);
 
         $this->expectException(QueryException::class);
         Product::create([
@@ -83,9 +83,9 @@ class SchemaAndSeederTest extends TestCase
         $setting = StoreSetting::current();
 
         $this->assertInstanceOf(StoreSetting::class, $setting);
-        $this->assertSame('Kamart', $setting->store_name);
-        $this->assertSame('KAMART - BUSINESS CENTER', $setting->receipt_title);
-        $this->assertSame('Terima kasih telah berbelanja di Kamart.', $setting->receipt_footer);
+        $this->assertSame('SK4MART', $setting->store_name);
+        $this->assertSame('SK4MART - BUSINESS CENTER', $setting->receipt_title);
+        $this->assertSame('Terima kasih telah berbelanja di SK4MART.', $setting->receipt_footer);
         $this->assertTrue($setting->show_logo_on_receipt);
         $this->assertTrue($setting->auto_print_receipt);
         $this->assertSame('58mm', $setting->receipt_paper_size);

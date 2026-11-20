@@ -700,10 +700,10 @@ class PosCheckoutAndCancellationTest extends TestCase
             'is_active' => true,
         ]);
 
-        // /pos inputs must use step="0.01" (not step="100") so non-multiple-of-100 and decimal Rupiah values submit cleanly
+        // /pos cash payment uses step="0.01" and opening cash uses adaptive step="5000" (falls back to 0.01 for arbitrary amounts)
         $posHtml = $this->actingAs($kasir)->get('/pos')->assertOk()->getContent();
         $this->assertStringNotContainsString('step="100"', $posHtml);
-        $this->assertMatchesRegularExpression('/id="pos-opening-cash"[^>]*step="0\.01"/s', $posHtml);
+        $this->assertMatchesRegularExpression('/id="pos-opening-cash"[^>]*step="5000"[^>]*:step="step"/s', $posHtml);
         $this->assertMatchesRegularExpression('/id="pos-cash-tendered"[^>]*step="0\.01"/s', $posHtml);
 
         // Opening shift with non-100-multiple amount succeeds

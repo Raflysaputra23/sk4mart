@@ -72,7 +72,6 @@
         }"
         @keydown.escape.window="closeEditModal(); closeDeleteModal()"
     >
-        {{-- Page Header --}}
         <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div class="min-w-0">
@@ -80,20 +79,20 @@
                         Kategori Produk
                     </h1>
                     <p class="mt-1 text-sm text-slate-600">
-                        Kelompokkan barang di katalog Kamart agar pencarian di kasir dan laporan stok lebih teratur. Total {{ $totalCategories }} kategori terdaftar.
+                        Kelompokkan barang di katalog SK4MART agar pencarian di kasir dan laporan stok lebih teratur. Total {{ $totalCategories }} kategori terdaftar.
                     </p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                     <a
                         href="{{ route('products.index') }}"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition-colors"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition-colors"
                     >
                         Lihat Daftar Produk
                     </a>
                     <a
                         href="{{ route('products.create') }}"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
                     >
                         Tambah Produk
                     </a>
@@ -102,7 +101,6 @@
         </section>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {{-- Create Category Form --}}
             <section class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
                 <h2 class="text-base font-bold text-slate-900">
                     Tambah Kategori Baru
@@ -183,7 +181,6 @@
                 </form>
             </section>
 
-            {{-- Category List --}}
             <section class="lg:col-span-8 bg-white border border-slate-200 rounded-2xl overflow-hidden">
                 <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
@@ -194,8 +191,9 @@
                             Kategori yang masih memiliki produk tidak dapat dihapus sebelum produknya dipindahkan.
                         </p>
                     </div>
-
-                    <form method="GET" action="{{ route('categories.index') }}" class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                </div>
+                <div class="px-5 sm:px-6 py-3 border-b border-slate-200">
+                    <form method="GET" action="{{ route('categories.index') }}" class="flex flex-wrap items-center gap-2 w-full">
                         <label for="category-search" class="sr-only">Cari kategori</label>
                         <input
                             id="category-search"
@@ -203,18 +201,18 @@
                             type="search"
                             value="{{ $search }}"
                             placeholder="Cari kategori..."
-                            class="min-w-0 flex-1 sm:w-52 min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 placeholder:text-slate-500 bg-white"
+                            class="min-w-0 flex-1 sm:w-52 min-h-11 px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 placeholder:text-slate-500 bg-white"
                         >
                         <button
                             type="submit"
-                            class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold shrink-0"
+                            class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold shrink-0"
                         >
                             Cari
                         </button>
                         @if ($search !== '')
                             <a
                                 href="{{ route('categories.index') }}"
-                                class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold text-[#005BA6] bg-[#EFF6FF] hover:bg-blue-100 shrink-0"
+                                class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-lg text-xs font-semibold text-[#005BA6] bg-[#EFF6FF] hover:bg-blue-100 shrink-0"
                             >
                                 Reset
                             </a>
@@ -236,7 +234,7 @@
                             <div class="mt-4">
                                 <a
                                     href="{{ route('categories.index') }}"
-                                    class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-sm font-semibold"
+                                    class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-sm font-semibold"
                                 >
                                     Tampilkan Semua Kategori
                                 </a>
@@ -394,9 +392,7 @@
                         aria-label="Tutup dialog ubah kategori"
                         class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
                     >
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" />
-                        </svg>
+                        <x-lucide-x class="w-5 h-5" aria-hidden="true" />
                     </button>
                 </div>
 

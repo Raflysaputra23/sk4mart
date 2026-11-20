@@ -135,15 +135,10 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                    <span class="inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-lg border text-xs font-semibold {{ $activeShift ? 'bg-[#DCFCE7] border-emerald-300 text-[#166534]' : 'bg-[#FEF3C7] border-amber-300 text-[#92400E]' }}">
-                        <span class="w-2 h-2 rounded-full {{ $activeShift ? 'bg-[#16A34A]' : 'bg-[#D97706]' }}" aria-hidden="true"></span>
-                        <span>{{ $activeShift ? "Shift Anda Aktif (#{$activeShift->id})" : 'Anda Belum Membuka Shift' }}</span>
-                    </span>
-
                     @if ($isInspectingSpecificShift)
                         <a
                             href="{{ route('shifts.index') }}"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition-colors"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition-colors"
                         >
                             Kembali ke Ringkasan Shift
                         </a>
@@ -152,7 +147,7 @@
                     @if ($activeShift)
                         <a
                             href="{{ route('pos.index') }}"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
                         >
                             Buka Layar POS
                         </a>
@@ -266,7 +261,7 @@
                                         <button
                                             type="button"
                                             @click="openCancelPendingModal($el)"
-                                            class="w-full lg:w-auto inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs sm:text-sm font-semibold transition-colors"
+                                            class="w-full lg:w-auto inline-flex items-center justify-center min-h-11 px-4 py-2.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs sm:text-sm font-semibold transition-colors"
                                         >
                                             Batalkan Semua Transaksi Pending &amp; Tutup Shift
                                         </button>
@@ -311,7 +306,6 @@
                                     </table>
                                 </div>
 
-                                {{-- Mobile Pending Cards --}}
                                 <div class="md:hidden bg-white divide-y divide-slate-200">
                                     @foreach ($pendingSales as $pendingSale)
                                         <div class="p-4 space-y-1.5">
@@ -333,9 +327,8 @@
                             </div>
                         @endif
 
-                        {{-- Close Shift Reconciliation Form --}}
                         <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-5 sm:p-6">
-                            <div class="max-w-2xl space-y-4">
+                            <div class="space-y-4">
                                 <div>
                                     <h3 class="text-base font-bold text-slate-900">
                                         Tutup Shift &amp; Rekonsiliasi Kas
@@ -359,7 +352,7 @@
                                 >
                                     @csrf
 
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-10 items-start">
                                         <div class="min-w-0">
                                             <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                                                 <label for="closing-cash-input" class="block text-sm font-semibold text-slate-900">
@@ -368,7 +361,7 @@
                                                 <button
                                                     type="button"
                                                     @click="fillExpectedCash()"
-                                                    class="inline-flex items-center justify-center min-h-[44px] px-3 py-1.5 rounded-lg bg-[#EFF6FF] hover:bg-blue-100 text-[#005BA6] text-xs font-semibold transition-colors"
+                                                    class="inline-flex items-center justify-center min-h-6 px-3 py-1.5 rounded-lg bg-[#EFF6FF] hover:bg-blue-100 border border-[#005BA6]/20 text-[#005BA6] text-xs font-semibold transition-colors"
                                                 >
                                                     Isi Sesuai Kas Sistem
                                                 </button>
@@ -387,7 +380,7 @@
                                                     aria-invalid="true"
                                                     aria-describedby="closing-cash-error"
                                                 @endif
-                                                class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 bg-white {{ $errors->has('closing_cash') ? 'border-red-600' : 'border-slate-300' }}"
+                                                class="w-full min-h-11 px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 bg-white {{ $errors->has('closing_cash') ? 'border-red-600' : 'border-slate-300' }}"
                                             >
                                             @if ($errors->has('closing_cash'))
                                                 <p id="closing-cash-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">
@@ -400,7 +393,7 @@
                                             class="min-w-0 rounded-xl border p-4 text-xs transition-colors"
                                             :class="differenceTone()"
                                         >
-                                            <p class="font-semibold uppercase tracking-wide">Selisih Kas Real-Time</p>
+                                            <p class="font-semibold uppercase tracking-wide">Selisih Kas</p>
                                             <p class="mt-1.5 text-base font-bold" x-text="differenceLabel()"></p>
                                             <p class="mt-1">
                                                 Kas sistem: <span class="font-semibold">{{ $formatRupiah($focusedSummary['expected_cash']) }}</span>
@@ -437,7 +430,7 @@
                                             <button
                                                 type="submit"
                                                 :disabled="closeSubmitting"
-                                                class="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+                                                class="inline-flex items-center justify-center min-h-11 px-5 py-2.5 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
                                             >
                                                 <span x-text="closeSubmitting ? 'Menutup Shift...' : 'Tutup Shift Sekarang'">Tutup Shift Sekarang</span>
                                             </button>
@@ -446,15 +439,15 @@
                                                 type="button"
                                                 disabled
                                                 aria-disabled="true"
-                                                class="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg bg-slate-200 text-slate-600 text-sm font-semibold"
+                                                class="inline-flex items-center justify-center min-h-11 px-5 py-2.5 rounded-lg bg-slate-200 text-slate-600 text-sm font-semibold"
                                             >
-                                                Tutup Shift (Terhalang Pending)
+                                                Tutup Shift (Ada Transaksi Pending)
                                             </button>
 
                                             <button
                                                 type="button"
                                                 @click="openCancelPendingModal($el)"
-                                                class="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-semibold transition-colors"
+                                                class="inline-flex items-center justify-center min-h-11 px-5 py-2.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-semibold transition-colors"
                                             >
                                                 Batalkan Semua Transaksi Pending &amp; Tutup Shift
                                             </button>
@@ -494,7 +487,11 @@
         @else
             {{-- Open Shift Form when User Has No Active Shift --}}
             <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
-                <div class="max-w-xl space-y-4">
+                <div class="space-y-4">
+                    <span class="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 rounded-lg border text-xs font-semibold {{ $activeShift ? 'bg-[#DCFCE7] border-emerald-300 text-[#166534]' : 'bg-[#FEF3C7] border-amber-300 text-[#92400E]' }}">
+                        <span class="w-2 h-2 rounded-full {{ $activeShift ? 'bg-[#16A34A]' : 'bg-[#D97706]' }}" aria-hidden="true"></span>
+                        <span>{{ $activeShift ? "Shift Anda Aktif (#{$activeShift->id})" : 'Anda Belum Membuka Shift' }}</span>
+                    </span>
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">Buka Shift Kasir</h2>
                         <p class="mt-1 text-sm text-slate-600">
@@ -534,7 +531,7 @@
                                     aria-invalid="true"
                                     aria-describedby="opening-cash-error"
                                 @endif
-                                class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 bg-white {{ $errors->has('opening_cash') ? 'border-red-600' : 'border-slate-300' }}"
+                                class="w-full min-h-11 px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 bg-white {{ $errors->has('opening_cash') ? 'border-red-600' : 'border-slate-300' }}"
                             >
                             <p class="mt-1 text-xs text-slate-600">
                                 Isi 0 jika laci kasir dimulai tanpa modal awal uang kembalian.
@@ -573,7 +570,7 @@
                             <button
                                 type="submit"
                                 :disabled="openSubmitting"
-                                class="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+                                class="inline-flex items-center justify-center min-h-11 px-5 py-2.5 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
                             >
                                 <span x-text="openSubmitting ? 'Membuka Shift...' : 'Buka Shift Sekarang'">Buka Shift Sekarang</span>
                             </button>
@@ -585,7 +582,7 @@
 
         {{-- Role-Scoped Shift History --}}
         <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-            <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+            <div class="p-5 sm:p-6 border-b border-slate-200 flex justify-between items-center flex-wrap gap-4">
                 <div class="min-w-0">
                     <h2 class="text-lg font-bold text-slate-900">Riwayat Shift Kasir</h2>
                     <p class="mt-1 text-xs sm:text-sm text-slate-600">
@@ -597,14 +594,14 @@
 
                 <form method="GET" action="{{ route('shifts.index') }}" class="flex flex-wrap items-end gap-2.5">
                     @if ($isAdmin)
-                        <div class="min-w-[170px] flex-1 sm:flex-none">
+                        <div class="min-w-42.5 flex-1 sm:flex-none">
                             <label for="filter-shift-user" class="block text-xs font-semibold text-slate-700 mb-1">
                                 Kasir / Pengguna
                             </label>
                             <select
                                 id="filter-shift-user"
                                 name="user_id"
-                                class="w-full min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white"
+                                class="w-full min-h-11 px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white"
                             >
                                 <option value="">Semua Pengguna</option>
                                 @foreach ($cashiers as $cashier)
@@ -616,14 +613,14 @@
                         </div>
                     @endif
 
-                    <div class="min-w-[150px] flex-1 sm:flex-none">
+                    <div class="min-w-37.5 flex-1 sm:flex-none">
                         <label for="filter-shift-status" class="block text-xs font-semibold text-slate-700 mb-1">
                             Status Shift
                         </label>
                         <select
                             id="filter-shift-status"
                             name="status"
-                            class="w-full min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white"
+                            class="w-full min-h-11 px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white"
                         >
                             <option value="">Semua Status</option>
                             <option value="open" {{ $filters['status'] === 'open' ? 'selected' : '' }}>Aktif</option>
@@ -633,7 +630,7 @@
 
                     <button
                         type="submit"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
                     >
                         Filter
                     </button>
@@ -641,7 +638,7 @@
                     @if ($hasActiveHistoryFilter)
                         <a
                             href="{{ route('shifts.index') }}"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
                         >
                             Reset
                         </a>
@@ -663,7 +660,7 @@
                         <div class="mt-4">
                             <a
                                 href="{{ route('shifts.index') }}"
-                                class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-sm font-semibold"
+                                class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-sm font-semibold"
                             >
                                 Reset Filter Shift
                             </a>
@@ -862,9 +859,7 @@
                             aria-label="Tutup dialog pembatalan massal shift"
                             class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 shrink-0"
                         >
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" />
-                            </svg>
+                            <x-lucide-x class="w-5 h-5" aria-hidden="true" />
                         </button>
                     </div>
 

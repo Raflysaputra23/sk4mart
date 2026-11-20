@@ -143,7 +143,7 @@
     >
         {{-- Page Header & Real Inventory Summary --}}
         <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
-            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
                 <div class="min-w-0">
                     <h1 class="text-2xl font-bold tracking-tight text-slate-900">
                         Manajemen Stok
@@ -156,33 +156,26 @@
                 <div class="flex flex-wrap items-center gap-2.5 shrink-0">
                     <a
                         href="{{ route('products.index') }}"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition-colors"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition-colors"
                     >
                         Lihat Daftar Produk
                     </a>
-                    <button
-                        type="button"
-                        @click="selectTab('history')"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-[#EFF6FF] hover:bg-blue-100 text-[#005BA6] text-sm font-semibold transition-colors"
-                    >
-                        Lihat Riwayat Stok
-                    </button>
                 </div>
             </div>
 
             <div class="mt-5 pt-4 border-t border-slate-200 flex flex-wrap items-center gap-3">
-                <span class="inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] text-xs font-semibold">
+                <span class="inline-flex items-center gap-2 min-h-11 px-3 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] text-xs font-semibold">
                     <span class="w-2 h-2 rounded-full bg-[#0072CE]" aria-hidden="true"></span>
                     <span>Produk Aktif: {{ $stats['active_products'] }}</span>
                 </span>
 
-                <span class="inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border text-xs font-semibold {{ $stats['low_stock'] > 0 ? 'bg-[#FEF3C7] border-amber-300 text-[#92400E]' : 'bg-[#DCFCE7] border-emerald-200 text-[#166534]' }}">
+                <span class="inline-flex items-center gap-2 min-h-11 px-3 py-2 rounded-lg border text-xs font-semibold {{ $stats['low_stock'] > 0 ? 'bg-[#FEF3C7] border-amber-300 text-[#92400E]' : 'bg-[#DCFCE7] border-emerald-200 text-[#166534]' }}">
                     <span class="w-2 h-2 rounded-full {{ $stats['low_stock'] > 0 ? 'bg-[#D97706]' : 'bg-[#16A34A]' }}" aria-hidden="true"></span>
                     <span>Stok Menipis: {{ $stats['low_stock'] }}</span>
                 </span>
 
                 @if ($stats['out_of_stock'] > 0)
-                    <span class="inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg bg-[#FEE2E2] border border-red-200 text-[#991B1B] text-xs font-semibold">
+                    <span class="inline-flex items-center gap-2 min-h-11 px-3 py-2 rounded-lg bg-[#FEE2E2] border border-red-200 text-[#991B1B] text-xs font-semibold">
                         <span class="w-2 h-2 rounded-full bg-[#DC2626]" aria-hidden="true"></span>
                         <span>Stok Habis: {{ $stats['out_of_stock'] }}</span>
                     </span>

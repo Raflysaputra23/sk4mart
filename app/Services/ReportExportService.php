@@ -36,14 +36,14 @@ class ReportExportService
     {
         $filename = $this->buildFilename($reportData, 'xlsx');
 
-        $storeName = (string) ($reportData['store_setting']->store_name ?? 'Kamart');
+        $storeName = (string) ($reportData['store_setting']->store_name ?? 'SK4MART');
         $filters = $reportData['filters'];
         $stockSummary = $reportData['stock_summary'];
         $pendingSummary = $reportData['pending_summary'];
         $cancelledSummary = $reportData['cancelled_summary'];
 
         $summaryRows = [
-            ['<b>Laporan Penjualan dan Persediaan Kamart</b>', ''],
+            ['<b>Laporan Penjualan dan Persediaan SK4MART</b>', ''],
             ['Toko', $this->safeCellText($storeName)],
             ['Periode', $this->safeCellText((string) $filters['period_label'])],
             ['Filter Kasir', $this->safeCellText((string) $filters['cashier_name'])],
@@ -181,7 +181,7 @@ class ReportExportService
         $start = (string) ($reportData['filters']['start_date'] ?? now()->format('Y-m-d'));
         $end = (string) ($reportData['filters']['end_date'] ?? now()->format('Y-m-d'));
 
-        return "laporan-kamart-{$start}-sd-{$end}.{$extension}";
+        return "laporan-sk4mart-{$start}-sd-{$end}.{$extension}";
     }
 
     private function safeCellText(string $value): string

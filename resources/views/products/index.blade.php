@@ -51,7 +51,7 @@
                     </h1>
                     <p class="mt-1 text-sm text-slate-600">
                         {{ $isAdmin
-                            ? 'Kelola katalog barang, harga jual, batas stok minimum, dan foto produk Kamart.'
+                            ? 'Kelola katalog barang, harga jual, batas stok minimum, dan foto produk SK4MART.'
                             : 'Lihat daftar produk aktif, harga jual, serta ketersediaan stok sebelum melayani transaksi POS.' }}
                     </p>
                 </div>
@@ -68,9 +68,7 @@
                             href="{{ route('products.create') }}"
                             class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
                         >
-                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
-                            </svg>
+                            <x-lucide-plus class="w-4 h-4 shrink-0" aria-hidden="true" />
                             <span>Tambah Produk</span>
                         </a>
                     </div>

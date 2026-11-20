@@ -27,9 +27,7 @@ function writeSavedMode(mode) {
         } else {
             window.localStorage.removeItem(STORAGE_MODE_KEY);
         }
-    } catch {
-        // Ignore storage write errors in private browser contexts
-    }
+    } catch { }
 }
 
 function normalizeAscii(text) {
@@ -242,10 +240,8 @@ async function buildEscPosReceipt(payload = {}) {
         pushBytes(encodeAscii(line), 0x0a);
     };
 
-    // Initialize ESC/POS printer
     pushBytes(ESC, 0x40);
 
-    // Center align header + optional logo bitmap
     pushBytes(ESC, 0x61, 0x01);
 
     if (store.show_logo_on_receipt && store.logo_url) {
@@ -257,9 +253,8 @@ async function buildEscPosReceipt(payload = {}) {
         }
     }
 
-    // Bold title
     pushBytes(ESC, 0x45, 0x01, GS, 0x21, 0x01);
-    for (const line of wrapLine(store.receipt_title || store.store_name || 'KAMART - BUSINESS CENTER', maxCols)) {
+    for (const line of wrapLine(store.receipt_title || store.store_name || 'SK4MART - BUSINESS CENTER', maxCols)) {
         pushLine(line);
     }
     pushBytes(GS, 0x21, 0x00, ESC, 0x45, 0x00);
@@ -276,7 +271,6 @@ async function buildEscPosReceipt(payload = {}) {
         }
     }
 
-    // Left align body
     pushBytes(ESC, 0x61, 0x00);
     pushLine(divider);
 
@@ -321,7 +315,6 @@ async function buildEscPosReceipt(payload = {}) {
         }
     }
 
-    // Feed 3 lines and partial cut
     pushBytes(ESC, 0x64, 0x03, GS, 0x56, 0x42, 0x03);
 
     return new Uint8Array(bytes);
@@ -346,11 +339,11 @@ function buildSamplePayload(overrides = {}) {
             ],
         },
         store_setting: {
-            store_name: overrides.store_name || 'Kamart',
+            store_name: overrides.store_name || 'SK4MART',
             address: overrides.address ?? '',
             phone: overrides.phone ?? '',
             logo_url: overrides.logo_url ?? null,
-            receipt_title: overrides.receipt_title || 'KAMART - BUSINESS CENTER',
+            receipt_title: overrides.receipt_title || 'SK4MART - BUSINESS CENTER',
             receipt_footer: overrides.receipt_footer ?? 'Tes cetak printer thermal berhasil.',
             show_logo_on_receipt: Boolean(overrides.show_logo_on_receipt ?? true),
             receipt_paper_size: overrides.receipt_paper_size === '80mm' ? '80mm' : '58mm',
@@ -403,7 +396,7 @@ export function createKamartPrinter() {
         let status = 'disconnected';
         let mode = state.savedMode === 'auto' ? 'system' : state.savedMode;
         let deviceName = '';
-        let label = 'Mode Cetak Sistem / Belum Terhubung';
+        let label = 'Belum Terhubung';
 
         if (state.connecting) {
             status = 'connecting';
@@ -465,7 +458,6 @@ export function createKamartPrinter() {
         const serialPort = state.serialPort;
         const btDevice = state.btDevice;
 
-        // Clear references synchronously so immediate status checks or prints never target closing handles
         state.usbDevice = null;
         state.usbInterfaceNumber = null;
         state.usbEndpointNumber = null;
@@ -478,24 +470,18 @@ export function createKamartPrinter() {
                 if (usbInterfaceNumber !== null) {
                     await usbDevice.releaseInterface(usbInterfaceNumber);
                 }
-            } catch {
-                // Ignore interface release errors
-            }
+            } catch { }
             try {
                 if (usbDevice.opened) {
                     await usbDevice.close();
                 }
-            } catch {
-                // Ignore close errors
-            }
+            } catch { }
         }
 
         if (serialPort) {
             try {
                 await serialPort.close();
-            } catch {
-                // Ignore close errors
-            }
+            } catch { }
         }
 
         if (btDevice) {
@@ -503,9 +489,7 @@ export function createKamartPrinter() {
                 if (btDevice.gatt?.connected) {
                     btDevice.gatt.disconnect();
                 }
-            } catch {
-                // Ignore disconnect errors
-            }
+            } catch { }
         }
     }
 
@@ -637,7 +621,6 @@ export function createKamartPrinter() {
                 try {
                     chars = await service.getCharacteristics();
                 } catch {
-                    // Some BLE printers restrict standard services; skip and inspect remaining services
                     continue;
                 }
                 writableChar = chars.find(
@@ -778,7 +761,7 @@ export function createKamartPrinter() {
 
             const iframe = document.createElement('iframe');
             iframe.id = 'kamart-system-print-frame';
-            iframe.title = 'Dialog Cetak Struk Kamart';
+            iframe.title = 'Dialog Cetak Struk SK4MART';
             iframe.style.position = 'fixed';
             iframe.style.right = '0';
             iframe.style.bottom = '0';
@@ -945,7 +928,7 @@ export function createKamartPrinter() {
 
             const iframe = document.createElement('iframe');
             iframe.id = 'kamart-system-print-frame';
-            iframe.title = 'Dialog Cetak Struk Kamart';
+            iframe.title = 'Dialog Cetak Struk SK4MART';
             iframe.style.position = 'fixed';
             iframe.style.right = '0';
             iframe.style.bottom = '0';
@@ -1040,9 +1023,7 @@ export function createKamartPrinter() {
                         state.savedMode = 'usb';
                         state.lastError = '';
                         emitStatus();
-                    } catch {
-                        // Ignore hot-plug connect errors until explicit retry
-                    }
+                    } catch { }
                 });
 
                 navigator.usb.addEventListener('disconnect', (event) => {
@@ -1075,9 +1056,7 @@ export function createKamartPrinter() {
                         state.savedMode = 'serial';
                         state.lastError = '';
                         emitStatus();
-                    } catch {
-                        // Ignore hot-plug connect errors until explicit retry
-                    }
+                    } catch { }
                 });
 
                 navigator.serial.addEventListener('disconnect', (event) => {
@@ -1104,9 +1083,7 @@ export function createKamartPrinter() {
                     emitStatus();
                     return;
                 }
-            } catch {
-                // Silent auto-reconnect failure keeps user on disconnected state
-            }
+            } catch { }
         }
 
         if ((state.savedMode === 'serial' || state.savedMode === 'auto') && 'serial' in navigator) {
@@ -1121,9 +1098,7 @@ export function createKamartPrinter() {
                     emitStatus();
                     return;
                 }
-            } catch {
-                // Silent auto-reconnect failure keeps user on disconnected state
-            }
+            } catch { }
         }
 
         emitStatus();

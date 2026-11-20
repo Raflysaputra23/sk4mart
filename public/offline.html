@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0072CE">
-    <title>Koneksi Terputus - Kamart</title>
+    <title>Koneksi Terputus - SK4MART</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -28,18 +28,12 @@
             padding: 2rem;
             text-align: center;
         }
-        .mark {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 3.5rem;
-            height: 3.5rem;
-            border-radius: 0.75rem;
-            background-color: #0072CE;
-            color: #FFFFFF;
-            font-size: 1.5rem;
-            font-weight: 700;
-            margin-bottom: 1.25rem;
+        .mark-img {
+            width: 4.5rem;
+            height: 4.5rem;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto 1.25rem;
         }
         h1 {
             margin: 0 0 0.5rem;
@@ -75,8 +69,8 @@
 </head>
 <body>
     <main class="card">
-        <div class="mark" aria-hidden="true">K</div>
-        <h1>Kamart sedang offline</h1>
+        <img src="/icons/icon-192.png?v=4" alt="SK4MART" width="72" height="72" class="mark-img">
+        <h1>SK4MART sedang offline</h1>
         <p>Koneksi ke server lokal tidak tersedia. Pastikan server atau jaringan toko aktif, lalu coba muat ulang halaman ini.</p>
         <button type="button" class="btn" onclick="window.location.reload()">Coba Muat Ulang</button>
     </main>

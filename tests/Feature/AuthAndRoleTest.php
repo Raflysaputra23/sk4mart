@@ -25,14 +25,14 @@ class AuthAndRoleTest extends TestCase
     public function test_valid_admin_and_kasir_can_login_and_inactive_or_wrong_password_is_rejected(): void
     {
         $admin = User::factory()->admin()->create([
-            'name' => 'Administrator Kamart',
+            'name' => 'Administrator SK4MART',
             'username' => 'admin',
             'password' => Hash::make('password'),
             'is_active' => true,
         ]);
 
         $kasir = User::factory()->create([
-            'name' => 'Kasir Kamart',
+            'name' => 'Kasir SK4MART',
             'username' => 'kasir',
             'password' => Hash::make('password'),
             'role' => 'kasir',
@@ -48,7 +48,7 @@ class AuthAndRoleTest extends TestCase
 
         $this->get('/login')
             ->assertOk()
-            ->assertSee('Kamart')
+            ->assertSee('SK4MART')
             ->assertSee('name="username"', false)
             ->assertSee('name="password"', false);
 
@@ -165,14 +165,14 @@ class AuthAndRoleTest extends TestCase
 
     public function test_app_shell_renders_role_filtered_navigation_and_printer_badge(): void
     {
-        $admin = User::factory()->admin()->create(['name' => 'Budi Admin']);
-        $kasir = User::factory()->create(['name' => 'Siti Kasir', 'role' => 'kasir']);
+        $admin = User::factory()->admin()->create(['name' => 'Rafly Admin']);
+        $kasir = User::factory()->create(['name' => 'Rafly Kasir', 'role' => 'kasir']);
 
         $kasirResponse = $this->actingAs($kasir)->get('/dashboard');
         $kasirResponse->assertOk()
-            ->assertSee('Siti Kasir')
+            ->assertSee('Rafly Kasir')
             ->assertSee('Kasir')
-            ->assertSee('Mode Cetak Sistem / Belum Terhubung')
+            ->assertSee('Belum Terhubung')
             ->assertSee('data-pwa-install', false)
             ->assertSee('href="'.url('/pos').'"', false)
             ->assertSee('href="'.url('/products').'"', false)
@@ -187,7 +187,7 @@ class AuthAndRoleTest extends TestCase
 
         $adminResponse = $this->actingAs($admin)->get('/dashboard');
         $adminResponse->assertOk()
-            ->assertSee('Budi Admin')
+            ->assertSee('Rafly Admin')
             ->assertSee('Admin')
             ->assertSee('href="'.url('/reports').'"', false)
             ->assertSee('href="'.url('/users').'"', false)

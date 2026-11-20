@@ -27,6 +27,7 @@ Route::get('/manifest.webmanifest', function () {
 
     return response(file_get_contents($path), 200, [
         'Content-Type' => 'application/manifest+json; charset=UTF-8',
+        'Cache-Control' => 'no-cache, must-revalidate',
     ]);
 });
 
@@ -37,6 +38,7 @@ Route::get('/sw.js', function () {
     return response(file_get_contents($path), 200, [
         'Content-Type' => 'application/javascript; charset=UTF-8',
         'Service-Worker-Allowed' => '/',
+        'Cache-Control' => 'no-cache, must-revalidate',
     ]);
 });
 

@@ -11,13 +11,13 @@ return new class extends Migration
     {
         Schema::create('store_settings', function (Blueprint $table) {
             $table->id();
-            $table->string('store_name', 150)->default('Kamart');
+            $table->string('store_name', 150)->default('SK4MART');
             $table->text('address')->nullable();
             $table->string('phone', 30)->nullable();
             $table->string('logo', 255)->nullable();
             $table->string('qris_image', 255)->nullable();
-            $table->string('receipt_title', 150)->default('KAMART - BUSINESS CENTER');
-            $table->text('receipt_footer')->default('Terima kasih telah berbelanja di Kamart.');
+            $table->string('receipt_title', 150)->default('SK4MART - BUSINESS CENTER');
+            $table->text('receipt_footer')->default('Terima kasih telah berbelanja di SK4MART.');
             $table->boolean('show_logo_on_receipt')->default(true);
             $table->boolean('auto_print_receipt')->default(true);
             $table->string('receipt_paper_size', 10)->default('58mm');

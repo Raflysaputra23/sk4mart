@@ -196,7 +196,7 @@
                             data-receipt-data-url="{{ route('transactions.receipt-data', $sale) }}"
                             @click="printThermalReceipt()"
                             :disabled="receiptPrintBusy"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-50 text-white text-sm font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-50 text-white text-sm font-semibold"
                         >
                             <span x-show="!receiptPrintBusy">Cetak Struk Thermal</span>
                             <span x-show="receiptPrintBusy" x-cloak>Memproses...</span>
@@ -204,7 +204,7 @@
 
                         <a
                             href="{{ route('transactions.print', $sale) }}"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-blue-200 bg-[#EFF6FF] hover:bg-blue-100 text-[#005BA6] text-sm font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-blue-200 bg-[#EFF6FF] hover:bg-blue-100 text-[#005BA6] text-sm font-semibold"
                         >
                             Cetak via Dialog Sistem
                         </a>
@@ -212,7 +212,7 @@
 
                     <a
                         href="{{ route('transactions.index') }}"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
                     >
                         Kembali ke Riwayat
                     </a>
@@ -239,30 +239,30 @@
                         <button
                             type="button"
                             @click="receiptConnectChooser = !receiptConnectChooser"
-                            class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-xs font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-xs font-semibold"
                         >
                             Hubungkan Printer
                         </button>
                         <a
                             href="{{ route('transactions.print', ['sale' => $sale, 'autoprint' => 1]) }}"
-                            class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg border border-amber-400 bg-white hover:bg-amber-50 text-[#92400E] text-xs font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg border border-amber-400 bg-white hover:bg-amber-50 text-[#92400E] text-xs font-semibold"
                         >
                             Cetak via Dialog Sistem ({{ $storeSetting->receipt_paper_size }})
                         </a>
                         <button
                             type="button"
                             @click="receiptPrintStatus = ''; receiptConnectChooser = false"
-                            class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold"
                         >
                             Tutup
                         </button>
                     </div>
 
                     <div x-show="receiptConnectChooser" x-cloak class="flex flex-wrap gap-2 pt-2 border-t border-amber-300">
-                        <button type="button" @click="connectPrinterAndPrint('usb')" class="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold">WebUSB</button>
-                        <button type="button" @click="connectPrinterAndPrint('serial')" class="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold">Web Serial</button>
-                        <button type="button" @click="connectPrinterAndPrint('bluetooth')" class="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold">Bluetooth BLE</button>
-                        <button type="button" @click="connectPrinterAndPrint('rawbt')" class="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold">RawBT Android</button>
+                        <button type="button" @click="connectPrinterAndPrint('usb')" class="min-h-11 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold">WebUSB</button>
+                        <button type="button" @click="connectPrinterAndPrint('serial')" class="min-h-11 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold">Web Serial</button>
+                        <button type="button" @click="connectPrinterAndPrint('bluetooth')" class="min-h-11 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold">Bluetooth BLE</button>
+                        <button type="button" @click="connectPrinterAndPrint('rawbt')" class="min-h-11 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold">RawBT Android</button>
                     </div>
                 </div>
             </template>
@@ -399,12 +399,12 @@
                                 @csrf
 
                                 <div class="grid grid-cols-2 gap-2">
-                                    <label class="flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl border text-sm font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#0072CE]"
+                                    <label class="flex items-center justify-center min-h-11 px-3 py-2 rounded-xl border text-sm font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#0072CE]"
                                         :class="method === 'cash' ? 'border-[#0072CE] bg-[#EFF6FF] text-[#005BA6]' : 'border-slate-300 bg-white text-slate-700'">
                                         <input type="radio" name="method" value="cash" x-model="method" class="sr-only">
                                         <span>Tunai</span>
                                     </label>
-                                    <label class="flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl border text-sm font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#0072CE]"
+                                    <label class="flex items-center justify-center min-h-11 px-3 py-2 rounded-xl border text-sm font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#0072CE]"
                                         :class="method === 'qris' ? 'border-[#0072CE] bg-[#EFF6FF] text-[#005BA6]' : 'border-slate-300 bg-white text-slate-700'">
                                         <input type="radio" name="method" value="qris" x-model="method" class="sr-only">
                                         <span>QRIS</span>
@@ -426,12 +426,12 @@
                                                 x-model="amountPaid"
                                                 :required="method === 'cash'"
                                                 placeholder="Masukkan nominal bayar"
-                                                class="flex-1 min-w-[180px] min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                                                class="flex-1 min-w-45 min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                                             >
                                             <button
                                                 type="button"
                                                 @click="setExactCash()"
-                                                class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border border-blue-200 bg-[#EFF6FF] hover:bg-blue-100 text-[#005BA6] text-xs font-semibold"
+                                                class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-xl border border-blue-200 bg-[#EFF6FF] hover:bg-blue-100 text-[#005BA6] text-xs font-semibold"
                                             >
                                                 Uang Pas
                                             </button>
@@ -475,14 +475,14 @@
                                             maxlength="100"
                                             value="{{ old('reference_number') }}"
                                             placeholder="Contoh: RRN 1234567890"
-                                            class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                                            class="w-full min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                                         >
                                     </div>
                                 </div>
 
                                 <button
                                     type="submit"
-                                    class="w-full inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-sm font-semibold"
+                                    class="w-full inline-flex items-center justify-center min-h-11 px-4 py-2.5 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-sm font-semibold"
                                 >
                                     Konfirmasi Lunas
                                 </button>
@@ -526,7 +526,7 @@
 
                             <button
                                 type="submit"
-                                class="w-full inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-semibold"
+                                class="w-full inline-flex items-center justify-center min-h-11 px-4 py-2.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-semibold"
                             >
                                 Batalkan Transaksi Pending
                             </button>
@@ -556,7 +556,7 @@
                         <button
                             type="button"
                             @click="openCancelCompletedModal($el)"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-semibold shrink-0"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-semibold shrink-0"
                         >
                             Batalkan Transaksi Selesai
                         </button>
@@ -612,13 +612,13 @@
                                 <button
                                     type="button"
                                     @click="closeCancelCompletedModal()"
-                                    class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold"
+                                    class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold"
                                 >
                                     Batal
                                 </button>
                                 <button
                                     type="submit"
-                                    class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-semibold"
+                                    class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-semibold"
                                 >
                                     Ya, Batalkan &amp; Kembalikan Stok
                                 </button>

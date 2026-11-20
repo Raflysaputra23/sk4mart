@@ -9,7 +9,7 @@
         status: 'disconnected',
         mode: 'system',
         deviceName: '',
-        label: 'Mode Cetak Sistem / Belum Terhubung',
+        label: 'Belum Terhubung',
         actionMessage: '',
         actionError: '',
         busy: false,
@@ -20,7 +20,7 @@
             this.status = state.status || 'disconnected';
             this.mode = state.mode || 'system';
             this.deviceName = state.deviceName || '';
-            this.label = state.label || 'Mode Cetak Sistem / Belum Terhubung';
+            this.label = state.label || 'Belum Terhubung';
         },
         syncFromBridge() {
             const bridge = window.KamartPrinter;
@@ -78,10 +78,8 @@
             }"
             aria-hidden="true"
         ></span>
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7v-6Z" />
-        </svg>
-        <span class="hidden md:inline truncate max-w-[230px]" x-text="label">Mode Cetak Sistem / Belum Terhubung</span>
+        <x-lucide-printer class="w-4 h-4 shrink-0" aria-hidden="true" />
+        <span class="hidden md:inline truncate max-w-[230px]" x-text="label">Belum Terhubung</span>
     </button>
 
     <div
@@ -94,7 +92,7 @@
     >
         <div>
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Status Printer Thermal</p>
-            <p class="mt-1 text-sm font-semibold text-slate-900" x-text="label">Mode Cetak Sistem / Belum Terhubung</p>
+            <p class="mt-1 text-sm font-semibold text-slate-900" x-text="label">Belum Terhubung</p>
             <p class="mt-1 text-xs text-slate-600">
                 Pilih koneksi USB, Serial, Bluetooth BLE, RawBT Android, atau Mode Cetak Sistem OS.
             </p>

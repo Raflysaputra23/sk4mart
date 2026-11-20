@@ -17,16 +17,20 @@ class PwaAndResponsiveTest extends TestCase
 
         $manifest = json_decode($manifestResponse->getContent(), true);
         $this->assertIsArray($manifest);
-        $this->assertStringContainsString('Kamart', $manifest['name'] ?? '');
-        $this->assertSame('Kamart', $manifest['short_name'] ?? null);
+        $this->assertStringContainsString('SK4MART', $manifest['name'] ?? '');
+        $this->assertSame('SK4MART', $manifest['short_name'] ?? null);
         $this->assertSame('#0072CE', $manifest['theme_color'] ?? null);
         $this->assertSame('#F8FAFC', $manifest['background_color'] ?? null);
         $this->assertSame('standalone', $manifest['display'] ?? null);
         $this->assertSame('/', $manifest['start_url'] ?? null);
 
         $iconSources = array_column($manifest['icons'] ?? [], 'src');
-        $this->assertContains('/icons/icon-192.png', $iconSources);
-        $this->assertContains('/icons/icon-512.png', $iconSources);
+        $iconPaths = array_map(static fn (string $src): string => (string) parse_url($src, PHP_URL_PATH), $iconSources);
+        $this->assertContains('/icons/icon-192.png', $iconPaths);
+        $this->assertContains('/icons/icon-512.png', $iconPaths);
+        foreach ($iconSources as $src) {
+            $this->get($src)->assertOk();
+        }
 
         $swResponse = $this->get('/sw.js');
         $swResponse->assertOk();
@@ -38,7 +42,7 @@ class PwaAndResponsiveTest extends TestCase
 
         $offlineResponse = $this->get('/offline.html');
         $offlineResponse->assertOk()
-            ->assertSee('Kamart')
+            ->assertSee('SK4MART')
             ->assertSee('Coba Muat Ulang');
 
         $icon192Path = public_path('icons/icon-192.png');

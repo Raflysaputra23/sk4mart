@@ -1,14 +1,23 @@
-const STATIC_CACHE = 'kamart-static-v1';
+const STATIC_CACHE = 'sk4mart-static-v4';
 const PRECACHE_URLS = [
     '/offline.html',
-    '/manifest.webmanifest',
-    '/icons/icon-192.png',
-    '/icons/icon-512.png',
+    '/icons/icon-192.png?v=4',
+    '/icons/icon-512.png?v=4',
 ];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(STATIC_CACHE).then((cache) => cache.addAll(PRECACHE_URLS))
+        caches.open(STATIC_CACHE).then((cache) =>
+            Promise.all(
+                PRECACHE_URLS.map((url) =>
+                    fetch(new Request(url, { cache: 'reload' })).then((response) => {
+                        if (response && response.ok) {
+                            return cache.put(url, response);
+                        }
+                    })
+                )
+            )
+        )
     );
     self.skipWaiting();
 });
@@ -29,8 +38,7 @@ self.addEventListener('activate', (event) => {
 function isCacheFirstAsset(pathname) {
     return (
         pathname.startsWith('/build/assets/') ||
-        pathname.startsWith('/icons/') ||
-        pathname === '/manifest.webmanifest'
+        pathname.startsWith('/icons/')
     );
 }
 
@@ -50,6 +58,21 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(request.url);
     if (url.origin !== self.location.origin) {
+        return;
+    }
+
+    if (url.pathname === '/manifest.webmanifest') {
+        event.respondWith(
+            fetch(request, { cache: 'no-cache' })
+                .then((response) => {
+                    if (response && response.ok) {
+                        const copy = response.clone();
+                        caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+                    }
+                    return response;
+                })
+                .catch(() => caches.match(request))
+        );
         return;
     }
 

@@ -41,10 +41,10 @@ class StoreSetting extends Model
     {
         return static::query()->orderBy('id')->first()
             ?? static::query()->firstOrCreate(
-                ['store_name' => 'Kamart'],
+                ['store_name' => 'SK4MART'],
                 [
-                    'receipt_title' => 'KAMART - BUSINESS CENTER',
-                    'receipt_footer' => 'Terima kasih telah berbelanja di Kamart.',
+                    'receipt_title' => 'SK4MART - BUSINESS CENTER',
+                    'receipt_footer' => 'Terima kasih telah berbelanja di SK4MART.',
                     'show_logo_on_receipt' => true,
                     'auto_print_receipt' => true,
                     'receipt_paper_size' => '58mm',

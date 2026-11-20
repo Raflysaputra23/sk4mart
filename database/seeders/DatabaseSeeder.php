@@ -16,8 +16,8 @@ class DatabaseSeeder extends Seeder
         User::firstOrCreate(
             ['username' => 'admin'],
             [
-                'name' => 'Administrator Kamart',
-                'email' => 'admin@kamart.local',
+                'name' => 'Administrator SK4MART',
+                'email' => 'admin@sk4mart.local',
                 'password' => Hash::make('password'),
                 'role' => 'admin',
                 'is_active' => true,
@@ -27,8 +27,8 @@ class DatabaseSeeder extends Seeder
         User::firstOrCreate(
             ['username' => 'kasir'],
             [
-                'name' => 'Kasir Kamart',
-                'email' => 'kasir@kamart.local',
+                'name' => 'Kasir SK4MART',
+                'email' => 'kasir@sk4mart.local',
                 'password' => Hash::make('password'),
                 'role' => 'kasir',
                 'is_active' => true,
@@ -54,7 +54,7 @@ class DatabaseSeeder extends Seeder
             [
                 'category_id' => $categories['Makanan']->id,
                 'code' => 'MKN-001',
-                'name' => 'Roti Cokelat Kamart',
+                'name' => 'Roti Cokelat SK4MART',
                 'purchase_price' => 3500,
                 'selling_price' => 5000,
                 'stock' => 25,
@@ -122,11 +122,11 @@ class DatabaseSeeder extends Seeder
 
         if (StoreSetting::query()->count() === 0) {
             StoreSetting::create([
-                'store_name' => 'Kamart',
+                'store_name' => 'SK4MART',
                 'address' => 'Business Center TEFA Sekolah',
                 'phone' => '021-0000000',
-                'receipt_title' => 'KAMART - BUSINESS CENTER',
-                'receipt_footer' => 'Terima kasih telah berbelanja di Kamart.',
+                'receipt_title' => 'SK4MART - BUSINESS CENTER',
+                'receipt_footer' => 'Terima kasih telah berbelanja di SK4MART.',
                 'show_logo_on_receipt' => true,
                 'auto_print_receipt' => true,
                 'receipt_paper_size' => '58mm',

@@ -34,24 +34,13 @@
                         class="mx-auto max-h-14 w-auto object-contain grayscale contrast-125"
                     >
                 @else
-                    <svg
-                        viewBox="0 0 40 40"
-                        width="36"
-                        height="36"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="mx-auto w-9 h-9"
-                        aria-hidden="true"
+                    <img
+                        src="/icons/icon-192.png?v=4"
+                        alt="Logo {{ $storeSetting->store_name }}"
+                        width="48"
+                        height="48"
+                        class="mx-auto w-12 h-12 object-contain grayscale contrast-125"
                     >
-                        <rect width="40" height="40" rx="8" fill="#0F172A" />
-                        <path d="M9.5 10.5H30.5L32.5 16.5H7.5L9.5 10.5Z" fill="#FFFFFF" />
-                        <circle cx="11.25" cy="16.75" r="2.75" fill="#FFFFFF" />
-                        <circle cx="17.08" cy="16.75" r="2.75" fill="#FFFFFF" />
-                        <circle cx="22.92" cy="16.75" r="2.75" fill="#FFFFFF" />
-                        <circle cx="28.75" cy="16.75" r="2.75" fill="#FFFFFF" />
-                        <rect x="10" y="20" width="20" height="12" rx="2.5" fill="#FFFFFF" />
-                        <path d="M16 22.5V29.5M16 26L21 22.5M18 25.5L22 29.5" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
                 @endif
             </div>
         @endif
