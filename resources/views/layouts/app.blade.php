@@ -106,7 +106,6 @@
 
     <div class="min-h-dvh flex">
         @unless ($focus)
-        {{-- Desktop Collapsible Sidebar (>= 1024px) --}}
         <aside
             aria-label="Navigasi samping desktop"
             class="kamart-sidebar no-print hidden lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:flex lg:flex-col lg:shrink-0 bg-white border-r border-slate-200"
@@ -182,7 +181,6 @@
             </div>
         </aside>
 
-        {{-- Mobile Slide-Over Navigation Drawer (< 1024px) --}}
         <div
             id="mobile-sidebar"
             x-show="mobileMenuOpen"
@@ -208,7 +206,7 @@
                         x-ref="mobileCloseButton"
                         @click="closeMobileMenu()"
                         aria-label="Tutup menu navigasi"
-                        class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
+                        class="inline-flex items-center justify-center min-w-11 min-h-11 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
                     >
                         <x-lucide-x class="w-5 h-5" aria-hidden="true" />
                     </button>
@@ -227,7 +225,7 @@
                                             href="{{ $item['url'] }}"
                                             @click="closeMobileMenu()"
                                             @if ($item['active']) aria-current="page" @endif
-                                            class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-lg text-sm transition-colors {{ $item['active'] ? 'bg-[#EFF6FF] text-[#005BA6] font-semibold border-l-4 border-[#0072CE]' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-medium' }}"
+                                            class="flex items-center gap-3 min-h-11 px-3 py-2 rounded-lg text-sm transition-colors {{ $item['active'] ? 'bg-[#EFF6FF] text-[#005BA6] font-semibold border-l-4 border-[#0072CE]' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-medium' }}"
                                         >
                                             @include('layouts.partials.nav-icon', ['icon' => $item['icon']])
                                             <span class="flex-1 truncate">{{ $item['label'] }}</span>
@@ -249,7 +247,7 @@
                         type="button"
                         data-pwa-install
                         hidden
-                        class="w-full flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-sm font-semibold"
+                        class="w-full flex items-center justify-center gap-2 min-h-11 px-3 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-sm font-semibold"
                     >
                         <x-lucide-download class="w-4 h-4 shrink-0" aria-hidden="true" />
                         <span>Install SK4MART</span>
@@ -265,7 +263,7 @@
                                 @csrf
                                 <button
                                     type="submit"
-                                    class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold"
+                                    class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold"
                                 >
                                     Keluar
                                 </button>
@@ -278,7 +276,6 @@
 
         @endunless
 
-        {{-- Main Workspace Column --}}
         <div class="flex-1 min-w-0 flex flex-col">
             <header class="no-print sticky top-0 z-30 bg-white border-b border-slate-200">
                 <div class="h-16 px-4 sm:px-6 flex items-center justify-between gap-3">
@@ -287,7 +284,7 @@
                             <a
                                 href="{{ route('dashboard') }}"
                                 @click="exitPosMode()"
-                                class="inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 text-sm font-medium shrink-0"
+                                class="inline-flex items-center gap-2 min-h-11 px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 text-sm font-medium shrink-0"
                             >
                                 <x-lucide-chevron-left class="w-5 h-5 shrink-0" aria-hidden="true" />
                                 <span>Keluar POS</span>
@@ -300,7 +297,7 @@
                             aria-controls="mobile-sidebar"
                             :aria-expanded="mobileMenuOpen.toString()"
                             aria-label="Buka menu navigasi"
-                            class="lg:hidden inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 text-sm font-medium shrink-0"
+                            class="lg:hidden inline-flex items-center gap-2 min-h-11 px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 text-sm font-medium shrink-0"
                         >
                             <x-lucide-menu class="w-5 h-5 shrink-0" aria-hidden="true" />
                             <span>Menu</span>
@@ -323,7 +320,7 @@
                             <a
                                 href="{{ route('shifts.index') }}"
                                 @if ($focus) @click="exitPosMode()" @endif
-                                class="hidden sm:inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border text-xs font-semibold transition-colors {{ $activeShift ? 'bg-[#DCFCE7] border-emerald-300 text-[#166534] hover:bg-emerald-100' : 'bg-[#FEF3C7] border-amber-300 text-[#92400E] hover:bg-amber-100' }}"
+                                class="hidden sm:inline-flex items-center gap-2 min-h-11 px-3 py-2 rounded-lg border text-xs font-semibold transition-colors {{ $activeShift ? 'bg-[#DCFCE7] border-emerald-300 text-[#166534] hover:bg-emerald-100' : 'bg-[#FEF3C7] border-amber-300 text-[#92400E] hover:bg-amber-100' }}"
                             >
                                 <span class="w-2 h-2 rounded-full {{ $activeShift ? 'bg-[#16A34A]' : 'bg-[#D97706]' }}" aria-hidden="true"></span>
                                 <span>{{ $activeShift ? 'Shift Aktif' : 'Shift Belum Dibuka' }}</span>
@@ -340,7 +337,7 @@
                                 :aria-pressed="isFullscreen.toString()"
                                 :aria-label="isFullscreen ? 'Keluar dari mode layar penuh' : 'Masuk ke mode layar penuh'"
                                 :title="isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh (tutup bar URL)'"
-                                class="inline-flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] px-2.5 sm:px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold transition-colors shrink-0"
+                                class="inline-flex items-center justify-center gap-2 min-w-11 min-h-[44px] px-2.5 sm:px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold transition-colors shrink-0"
                             >
                                 <span x-show="!isFullscreen" class="inline-flex">
                                     <x-lucide-maximize class="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -356,7 +353,7 @@
                             type="button"
                             data-pwa-install
                             hidden
-                            class="hidden sm:inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg bg-[#EFF6FF] border border-blue-200 text-[#005BA6] hover:bg-blue-100 text-xs font-semibold transition-colors"
+                            class="hidden sm:inline-flex items-center gap-2 min-h-11 px-3 py-2 rounded-lg bg-[#EFF6FF] border border-blue-200 text-[#005BA6] hover:bg-blue-100 text-xs font-semibold transition-colors"
                         >
                             <x-lucide-download class="w-4 h-4 shrink-0" aria-hidden="true" />
                             <span>Install SK4MART</span>
@@ -369,7 +366,7 @@
                                     @click="userMenuOpen = !userMenuOpen"
                                     :aria-expanded="userMenuOpen.toString()"
                                     aria-haspopup="true"
-                                    class="inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-left transition-colors"
+                                    class="inline-flex items-center gap-2 min-h-11 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-left transition-colors"
                                 >
                                     <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#0072CE] text-white text-xs font-bold shrink-0" aria-hidden="true">
                                         {{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}
@@ -427,7 +424,7 @@
                                 type="button"
                                 x-show="orientationLockSupported"
                                 @click="enterPosLandscapeMode()"
-                                class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-xs font-semibold transition-colors"
+                                class="inline-flex items-center justify-center gap-1.5 min-h-11 px-3 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-xs font-semibold transition-colors"
                             >
                                 <x-lucide-maximize class="w-4 h-4 shrink-0" aria-hidden="true" />
                                 <span>Mode Penuh &amp; Landscape</span>

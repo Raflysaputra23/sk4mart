@@ -13,7 +13,7 @@ class EnsureRole
     {
         $user = $request->user();
 
-        if (! $user) {
+        if (!$user) {
             if ($request->expectsJson()) {
                 abort(401, 'Silakan masuk terlebih dahulu.');
             }
@@ -21,7 +21,7 @@ class EnsureRole
             return redirect()->route('login');
         }
 
-        if (! $user->is_active) {
+        if (!$user->is_active) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -34,7 +34,7 @@ class EnsureRole
                 ->withErrors(['username' => 'Akun Anda tidak aktif. Hubungi Admin.']);
         }
 
-        if (! in_array($user->role, $roles, true)) {
+        if (!in_array($user->role, $roles, true)) {
             abort(403, 'Anda tidak memiliki akses ke halaman ini.');
         }
 

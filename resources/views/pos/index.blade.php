@@ -24,7 +24,6 @@
         @keydown.escape.window="handleEscape()"
     >
         @if (! $hasOpenShift)
-            {{-- Top POS Header & Shift Status (hidden while shift is active for focused POS layout) --}}
             <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div class="min-w-0">
@@ -52,7 +51,7 @@
                     <button
                         type="button"
                         @click="openShiftModal($el)"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-xs font-semibold shrink-0"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-xs font-semibold shrink-0"
                     >
                         Buka Shift Sekarang
                     </button>
@@ -60,9 +59,7 @@
             </section>
         @endif
 
-        {{-- Split-Screen Desktop & Landscape Tablet/Mobile Layout (>= 768px) --}}
         <div class="grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-5 items-start">
-            {{-- Left Catalog Column --}}
             <section aria-label="Katalog produk POS" class="md:col-span-7 xl:col-span-8 min-w-0 space-y-4">
                 <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-end gap-2.5">
@@ -108,7 +105,6 @@
                         </div>
                     </div>
 
-                    {{-- Category Filter Pills --}}
                     <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter kategori produk">
                         <button
                             type="button"
@@ -131,7 +127,6 @@
                     </div>
                 </div>
 
-                {{-- Loading / Error / Empty States --}}
                 <div
                     x-show="productsLoading"
                     x-cloak
@@ -170,7 +165,6 @@
                     </div>
                 </template>
 
-                {{-- Product Grid --}}
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
                     <template x-for="product in filteredProducts()" :key="product.id">
                         <button
@@ -233,13 +227,11 @@
                 </div>
             </section>
 
-            {{-- Desktop & Landscape Sticky Cart & Pending Panel (>= 768px) --}}
             <aside aria-label="Keranjang belanja dan antrean pending" class="hidden md:block md:col-span-5 xl:col-span-4 md:sticky md:top-20 min-w-0">
                 @include('pos._cart-panel', ['isMobileDrawer' => false])
             </aside>
         </div>
 
-        {{-- Portrait Mobile Bottom Sticky Bar (< 768px) --}}
         <div class="md:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-slate-200 px-4 py-3 shadow-lg">
             <div class="flex items-center justify-between gap-3">
                 <div class="min-w-0">
@@ -266,7 +258,7 @@
                     <button
                         type="button"
                         @click="rightTab = 'cart'; mobileDrawerOpen = true"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
                     >
                         Lihat Keranjang
                     </button>
@@ -274,7 +266,6 @@
             </div>
         </div>
 
-        {{-- Portrait Mobile Slide-Up Cart & Pending Drawer (< 768px) --}}
         <div
             x-show="mobileDrawerOpen"
             x-cloak
@@ -290,7 +281,7 @@
                     <button
                         type="button"
                         @click="mobileDrawerOpen = false"
-                        class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold"
                     >
                         Tutup
                     </button>
@@ -300,7 +291,6 @@
             </div>
         </div>
 
-        {{-- Open Shift Modal --}}
         <div
             x-show="openShiftModalOpen"
             x-cloak
@@ -385,7 +375,7 @@
                         </button>
                         <button
                             type="submit"
-                            class="inline-flex items-center justify-center min-h-[44px] px-5 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-5 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
                         >
                             Mulai Shift
                         </button>
@@ -424,7 +414,6 @@
                     </button>
                 </div>
 
-                {{-- Order Summary --}}
                 <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
                     <div class="max-h-36 overflow-y-auto space-y-1 text-xs text-slate-700">
                         <template x-for="line in (activePendingSale ? activePendingSale.items : [])" :key="line.id">
@@ -580,7 +569,6 @@
             </div>
         </div>
 
-        {{-- Cancel Pending Modal --}}
         <div
             x-show="cancelModalOpen && cancelTargetSale !== null"
             x-cloak
@@ -605,7 +593,7 @@
                         <button
                             type="button"
                             @click="cancelReason = '{{ $quickCancelReason }}'"
-                            class="min-h-[44px] px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-medium"
+                            class="min-h-11 px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-medium"
                         >
                             {{ $quickCancelReason }}
                         </button>
@@ -638,7 +626,7 @@
                         type="button"
                         @click="closeCancelModal()"
                         :disabled="cancelLoading"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold"
                     >
                         Kembali
                     </button>
@@ -646,7 +634,7 @@
                         type="button"
                         @click="submitCancelPending()"
                         :disabled="cancelLoading"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-sm font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-sm font-semibold"
                     >
                         <span x-show="!cancelLoading">Ya, Batalkan Pesanan</span>
                         <span x-show="cancelLoading" x-cloak>Membatalkan...</span>
@@ -655,7 +643,6 @@
             </div>
         </div>
 
-        {{-- Payment Success Modal --}}
         <div
             x-show="successModalOpen && lastConfirmedPayload !== null"
             x-cloak
@@ -689,7 +676,6 @@
                     </div>
                 </div>
 
-                {{-- Printer Status / Unconnected Alert --}}
                 <template x-if="printNoticeStatus === 'printing'">
                     <div role="status" class="rounded-xl border border-blue-200 bg-[#EFF6FF] px-3.5 py-2.5 text-xs font-semibold text-[#005BA6]" x-text="printNoticeMessage"></div>
                 </template>

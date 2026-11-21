@@ -131,7 +131,7 @@
                     aria-invalid="true"
                     aria-describedby="product-name-error"
                 @enderror
-                class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('name') ? 'border-red-600' : 'border-slate-300' }}"
+                class="w-full min-h-11 px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('name') ? 'border-red-600' : 'border-slate-300' }}"
             >
             @error('name')
                 <p id="product-name-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">{{ $message }}</p>

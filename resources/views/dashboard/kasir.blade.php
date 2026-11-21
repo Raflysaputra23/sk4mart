@@ -17,7 +17,6 @@
 
 <x-layouts.app title="Dashboard">
     <div class="space-y-6">
-        {{-- Welcome & Quick POS CTA --}}
         <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div class="min-w-0">
@@ -46,7 +45,6 @@
             </div>
         </section>
 
-        {{-- Shift Status + Personal Today Sales --}}
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             <div class="lg:col-span-5 min-w-0 rounded-2xl border p-5 sm:p-6 flex flex-col justify-between {{ $activeShift ? 'border-emerald-300 bg-[#DCFCE7]' : 'border-amber-300 bg-[#FEF3C7]' }}">
                 <div>
@@ -129,13 +127,13 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <a
                         href="{{ route('products.index') }}"
-                        class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-900"
+                        class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-900"
                     >
                         Daftar Produk
                     </a>
                     <a
                         href="{{ route('transactions.index') }}"
-                        class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-xs font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-xl bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-xs font-semibold"
                     >
                         Semua Transaksi
                     </a>
@@ -151,7 +149,7 @@
                     <div class="mt-4">
                         <a
                             href="{{ route('pos.index') }}"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
                         >
                             Mulai Transaksi di POS
                         </a>
@@ -193,7 +191,7 @@
                                     <td class="px-5 py-3.5 text-right">
                                         <a
                                             href="{{ route('transactions.show', $sale) }}"
-                                            class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                                            class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
                                         >
                                             Detail
                                         </a>
@@ -228,7 +226,7 @@
                                 <span class="text-sm font-bold text-slate-900">{{ $formatRupiah($sale->total_amount) }}</span>
                                 <a
                                     href="{{ route('transactions.show', $sale) }}"
-                                    class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                                    class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
                                 >
                                     Lihat Detail
                                 </a>

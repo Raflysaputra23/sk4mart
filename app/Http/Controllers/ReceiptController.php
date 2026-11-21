@@ -59,8 +59,6 @@ class ReceiptController extends Controller
     }
 
     /**
-     * Build the shared receipt payload consumed by POS confirm-payment and thermal printing.
-     *
      * @return array<string, mixed>
      */
     public static function buildReceiptPayload(Sale $sale, ?StoreSetting $storeSetting = null): array

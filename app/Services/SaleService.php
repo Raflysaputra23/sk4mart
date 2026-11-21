@@ -20,9 +20,7 @@ class SaleService
     private const MAX_INT_VALUE = 2147483647;
 
     /**
-     * Stage 1 POS checkout: snapshot items and create a pending sale without deducting stock.
-     *
-     * @param  array<int, array{product_id: int|string, quantity: int|string}>  $items
+     * @param  array<int, array{product_id: int|string, quantity: int|string}> 
      */
     public function createPendingCheckout(User $cashier, CashShift $shift, array $items, string $preferredMethod): Sale
     {
@@ -143,9 +141,6 @@ class SaleService
         });
     }
 
-    /**
-     * Stage 2 payment confirmation: lock sale and products in ascending order, validate stock, and deduct atomically.
-     */
     public function confirmPayment(
         Sale $sale,
         string $method,
@@ -334,9 +329,6 @@ class SaleService
         });
     }
 
-    /**
-     * Cancel a pending sale without modifying product stock.
-     */
     public function cancelPending(Sale $sale, string $reason, User $actor): Sale
     {
         $cleanReason = $this->requireReason($reason);
@@ -381,9 +373,6 @@ class SaleService
         });
     }
 
-    /**
-     * Cancel a completed sale (Admin only), restoring stock once without mutating closed shifts.
-     */
     public function cancelCompleted(Sale $sale, string $reason, User $admin): Sale
     {
         if (! $admin->isAdmin()) {
@@ -471,7 +460,6 @@ class SaleService
                 ]);
             }
 
-            // Closed cash_shifts rows remain strictly immutable; note post-shift refunds in the activity log only.
             $isFromClosedShift = $lockedSale->cash_shift_id !== null
                 && CashShift::query()->whereKey($lockedSale->cash_shift_id)->value('status') === 'closed';
 
@@ -490,9 +478,7 @@ class SaleService
     }
 
     /**
-     * Merge duplicate product lines and validate integer bounds before querying products.
-     *
-     * @param  array<int, array{product_id: int|string, quantity: int|string}>  $items
+     * @param  array<int, array{product_id: int|string, quantity: int|string}>
      * @return array<int, int>
      */
     private function mergeOrderItems(array $items): array
@@ -547,7 +533,6 @@ class SaleService
     {
         $prefix = 'INV-'.$date->format('Ymd').'-';
 
-        // Transaction-scoped PostgreSQL advisory lock prevents concurrent checkouts on the same day from colliding.
         $lockKey = (int) hexdec(substr(md5('kamart_invoice_'.$prefix), 0, 15));
         DB::selectOne('SELECT pg_advisory_xact_lock(?)', [$lockKey]);
 

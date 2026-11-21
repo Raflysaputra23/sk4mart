@@ -1,66 +1,213 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SK4MART
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistem Kasir (Point of Sale) dan Manajemen Inventaris berbasis web yang dirancang khusus untuk operasional Business Center SMK PGRI 4 BANDAR LAMPUNG. Aplikasi ini mengintegrasikan transaksi kasir harian, shift kasir, manajemen stok, laporan penjualan terperinci dengan ekspor dokumen, dukungan printer thermal (WebUSB dan dialog cetak), serta Progressive Web App (PWA).
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Daftar Isi
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+1. [Fitur Utama](#fitur-utama)
+2. [Teknologi yang Digunakan](#teknologi-yang-digunakan)
+3. [Prasyarat Sistem](#prasyarat-sistem)
+4. [Panduan Instalasi Langkah demi Langkah](#panduan-instalasi-langkah-demi-langkah)
+5. [Akun Pengguna Bawaan](#akun-pengguna-bawaan)
+7. [Dukungan Printer Thermal dan PWA](#dukungan-printer-thermal-dan-pwa)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Fitur Utama
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Point of Sale (POS) Interaktif**:
+  - Validasi buka dan tutup shift kasir secara ketat dengan pencatatan modal awal dan kas akhir.
+  - Pencarian produk cepat, filter kategori, dan kesiapan pemindaian barcode fisik.
+  - Kalkulator tombol cepat uang pas/pecahan rupiah (Quick Cash Buttons).
+  - Metode pembayaran fleksibel: Tunai dan QRIS Statis Toko.
+  - Mode Fokus POS: Tampilan kasir layar penuh tanpa gangguan navigasi samping, dilengkapi orientasi lanskap otomatis untuk perangkat tablet dan ponsel.
+- **Manajemen Inventaris & Stok**:
+  - Manajemen master data produk, kategori barang, dan satuan.
+  - Pencatatan transaksi stok masuk (Stock In) dan stok keluar (Stock Out).
+  - Penyesuaian stok fisik (Stock Adjustment) dengan alasan wajib untuk kebutuhan stock opname.
+  - Notifikasi visual peringatan stok menipis (Low Stock Alert).
+- **Laporan & Rekapitulasi Penjualan**:
+  - Filter riwayat penjualan berdasarkan rentang tanggal, kasir, dan metode pembayaran.
+  - Ekspor laporan ke dokumen format PDF dan lembar kerja Excel (.xlsx).
+- **Struk Belanja & Thermal Printing**:
+  - Cetak struk belanja dengan dukungan ukuran kertas 58mm dan 80mm.
+  - Integrasi printer thermal via WebUSB (protokol ESC/POS langsung) dan dialog cetak browser bawaan.
+- **Pengaturan Toko & Manajemen Pengguna**:
+  - Pengaturan profil toko (nama toko, alamat, nomor telepon, catatan footer struk).
+  - Unggah logo toko resmi dan gambar QRIS toko.
+  - Manajemen hak akses pengguna (Role: Admin dan Kasir) serta log audit aktivitas pengguna lengkap.
+- **Progressive Web App (PWA)**:
+  - Dapat diinstal di desktop, tablet, maupun perangkat mobile Android/iOS.
+  - Dilengkapi Service Worker dan halaman offline fallback saat koneksi terputus.
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+---
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Teknologi yang Digunakan
 
-## Laravel Sponsors
+- **Backend**: PHP 8.2+, Laravel 12
+- **Database**: PostgreSQL (direkomendasikan) atau SQLite / MySQL
+- **Frontend**: Tailwind CSS v4, Alpine.js, Blade Lucide Icons
+- **Tipografi**: Poppins & Space Grotesk (self-hosted, bekerja offline)
+- **Ekspor Dokumen**: Barryvdh DomPDF & Simplexlsxgen
+- **Asset Bundler**: Vite 6
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+---
 
-### Premium Partners
+## Prasyarat Sistem
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+Pastikan perangkat komputer atau server Anda telah terpasang perangkat lunak berikut:
 
-## Contributing
+1. **PHP >= 8.2** dengan ekstensi berikut aktif di file `php.ini`:
+   - `pdo_pgsql` dan `pgsql` (jika menggunakan PostgreSQL)
+   - `pdo_sqlite` (jika menggunakan SQLite)
+   - `mbstring`
+   - `openssl`
+   - `tokenizer`
+   - `xml`
+   - `ctype`
+   - `json`
+   - `fileinfo`
+   - `gd`
+2. **Composer >= 2.2**
+3. **Node.js >= 18.0** dan **npm >= 9.0**
+4. **Database Server**: PostgreSQL (misalnya melalui Laragon, PostgreSQL Native, atau Docker di port 5432)
+5. **Git**
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## Panduan Instalasi Langkah demi Langkah
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Ikuti langkah-langkah berikut secara berurutan untuk menjalankan proyek dari awal:
 
-## Security Vulnerabilities
+### 1. Kloning Repositori
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Buka terminal (Git Bash, Command Prompt, atau PowerShell), lalu jalankan:
 
-## License
+```bash
+git clone <URL_REPOSITORI_GITHUB_ANDA>
+cd sk4mart
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### 2. Instal Dependensi PHP (Composer)
+
+Unduh seluruh pustaka backend yang dibutuhkan aplikasi:
+
+```bash
+composer install
+```
+
+### 3. Salin File Konfigurasi Environment
+
+Salin file `.env.example` menjadi `.env`:
+
+- **Linux / macOS / Git Bash**:
+  ```bash
+  cp .env.example .env
+  ```
+- **Windows PowerShell**:
+  ```powershell
+  Copy-Item .env.example .env
+  ```
+- **Windows Command Prompt (CMD)**:
+  ```cmd
+  copy .env.example .env
+  ```
+
+### 4. Buat Application Encryption Key
+
+Generate kunci aplikasi unik untuk sesi dan enkripsi Laravel:
+
+```bash
+php artisan key:generate
+```
+
+### 5. Konfigurasi Basis Data di File `.env`
+
+Buka file `.env` menggunakan editor teks VS Code, kemudian sesuaikan konfigurasi koneksi basis data Anda.
+
+**Contoh untuk PostgreSQL**:
+
+Pastikan database bernama `sk4mart` sudah dibuat di PostgreSQL Anda terlebih dahulu:
+
+```env
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=sk4mart
+DB_USERNAME=postgres
+DB_PASSWORD=
+```
+
+Pastikan juga parameter URL aplikasi sesuai:
+```env
+APP_NAME=SK4MART
+APP_URL=http://localhost:8000
+```
+
+### 6. Jalankan Migrasi dan Seeder Basis Data
+
+Jalankan perintah migrasi skema tabel beserta pengisian data awal ke database:
+
+```bash
+php artisan migrate --seed
+```
+
+### 7. Buat Tautan Simbolik Direktori Storage
+
+Langkah ini penting agar file yang diunggah (logo toko, bukti transaksi, dan foto produk) dapat diakses oleh publik peramban:
+
+```bash
+php artisan storage:link
+```
+
+### 8. Instal Dependensi Node.js dan Kompilasi Aset Frontend
+
+Instal dependensi JavaScript/CSS dan lakukan kompilasi aset menggunakan Vite:
+
+```bash
+npm install
+npm run build
+```
+
+### 9. Jalankan Server Lokal Aplikasi
+
+Buka terminal baru dan jalankan server pengembangan bawaan Laravel:
+
+```bash
+php artisan serve
+```
+
+Akses alamat:
+```
+http://localhost:8000
+```
+
+---
+
+## Akun Pengguna Bawaan
+
+Setelah proses seeder berhasil, Anda dapat masuk menggunakan akun uji coba berikut:
+
+| Peran (Role) | Username | Password | Hak Akses Utama |
+| :--- | :--- | :--- | :--- |
+| **Administrator** | `admin` | `password` | Akses penuh ke seluruh menu: Dashboard analitik, Kasir POS, Manajemen Produk & Kategori, Inventaris Stok, Laporan & Ekspor, Manajemen User, Log Aktivitas, serta Pengaturan Toko. |
+| **Kasir** | `kasir` | `password` | Akses operasional harian: Buka/Tutup Shift Kasir, Layanan Transaksi POS, Riwayat Transaksi Kasir Pribadi, dan Katalog Produk (hanya baca). |
+
+---
+
+## Dukungan Printer Thermal dan PWA
+
+### 1. Printer Thermal ESC/POS (Kertas 58mm dan 80mm)
+- **Koneksi WebUSB**: Hubungkan kabel USB printer thermal ke komputer. Pada menu Pengaturan Toko atau modal status printer di header, klik tombol hubungkan printer untuk memberikan izin WebUSB di browser Google Chrome atau Microsoft Edge.
+- **Cetak Dialog Sistem**: Jika printer terpasang melalui driver bawaan Windows/OS, aplikasi menyediakan opsi dialog cetak standar yang telah diatur layout kertasnya agar pas untuk lebar 58mm atau 80mm tanpa terpotong.
+
+### 2. Instalasi PWA (Progressive Web App)
+- Akses aplikasi melalui Google Chrome, Edge, atau browser mobile.
+- Klik ikon instal aplikasi pada bilah alamat peramban (atau menu "Tambahkan ke Layar Utama" pada ponsel/tablet).
+- Ikon SK4MART resmi akan muncul di menu aplikasi desktop atau layar utama ponsel Anda.
+
+---
+
+Aplikasi ini dikembangkan untuk keperluan operasional dan Business Center SMK PGRI 4 BANDAR LAMPUNG.

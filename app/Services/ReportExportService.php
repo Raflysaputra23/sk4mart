@@ -11,9 +11,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class ReportExportService
 {
     /**
-     * Generate and return a PDF report download using barryvdh/laravel-dompdf.
-     *
-     * @param  array<string, mixed>  $reportData
+     * @param  array<string, mixed>
      */
     public function downloadPdf(array $reportData): Response
     {
@@ -28,8 +26,6 @@ class ReportExportService
     }
 
     /**
-     * Generate and return an .xlsx report download using shuchkin/simplexlsxgen.
-     *
      * @param  array<string, mixed>  $reportData
      */
     public function downloadExcel(array $reportData): BinaryFileResponse
@@ -174,7 +170,7 @@ class ReportExportService
     }
 
     /**
-     * @param  array<string, mixed>  $reportData
+     * @param  array<string, mixed> 
      */
     private function buildFilename(array $reportData, string $extension): string
     {

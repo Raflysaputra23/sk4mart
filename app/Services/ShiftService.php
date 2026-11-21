@@ -24,9 +24,6 @@ class ShiftService
             ->first();
     }
 
-    /**
-     * Open a new cash shift for a user, enforcing PostgreSQL single-open-shift constraint.
-     */
     public function open(User $user, float $openingCash, ?string $notes = null): CashShift
     {
         if (! is_finite($openingCash) || $openingCash < 0) {
@@ -71,7 +68,6 @@ class ShiftService
                 return $shift;
             });
         } catch (UniqueConstraintViolationException|QueryException $exception) {
-            // PostgreSQL partial unique index cash_shifts_one_open_per_user prevents concurrent double-open races.
             if ($this->isUniqueViolation($exception)) {
                 throw ValidationException::withMessages([
                     'opening_cash' => 'Anda masih memiliki shift kasir yang sedang aktif.',
@@ -83,8 +79,6 @@ class ShiftService
     }
 
     /**
-     * Compute live cash, QRIS, expected drawer cash, and pending sales summary for a shift.
-     *
      * @return array{
      *     opening_cash: float,
      *     cash_sales_total: float,
@@ -128,9 +122,6 @@ class ShiftService
         ];
     }
 
-    /**
-     * Close an open shift, enforcing clean closing unless bulk pending cancellation is explicitly requested.
-     */
     public function close(CashShift $shift, float $closingCash, ?string $notes, bool $cancelPending, User $actor): CashShift
     {
         if (! is_finite($closingCash) || $closingCash < 0) {
@@ -199,7 +190,6 @@ class ShiftService
                         ]);
                     }
 
-                    // Pending sales never deducted product stock, so stock and stock_movements remain untouched.
                     ActivityLogger::log(
                         $actor,
                         'sale_cancelled',

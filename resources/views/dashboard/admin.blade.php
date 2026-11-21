@@ -109,7 +109,6 @@
             }
         }"
     >
-        {{-- Welcome Header --}}
         <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div class="min-w-0">
@@ -132,7 +131,6 @@
             </div>
         </section>
 
-        {{-- Focal Today Revenue + Supporting Operational Cards --}}
         <section aria-label="Ringkasan operasional hari ini" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             <div class="lg:col-span-5 min-w-0 rounded-2xl border border-blue-200 bg-[#EFF6FF] p-5 sm:p-6 flex flex-col justify-between">
                 <div>
@@ -211,7 +209,6 @@
             </div>
         </section>
 
-        {{-- Revenue Trend Chart + Top Products --}}
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div class="lg:col-span-8 min-w-0 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-200">
@@ -238,7 +235,7 @@
                             type="button"
                             @click="setDays(30)"
                             :aria-pressed="(chartDays === 30).toString()"
-                            class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors"
+                            class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors"
                             :class="chartDays === 30 ? 'border-[#0072CE] bg-[#0072CE] text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
                         >
                             30 Hari
@@ -271,7 +268,7 @@
                     </div>
                     <a
                         href="{{ route('reports.index') }}"
-                        class="inline-flex items-center min-h-[44px] px-3 rounded-lg text-xs font-semibold text-[#005BA6] hover:bg-[#EFF6FF]"
+                        class="inline-flex items-center min-h-11 px-3 rounded-lg text-xs font-semibold text-[#005BA6] hover:bg-[#EFF6FF]"
                     >
                         Detail
                     </a>
@@ -307,7 +304,6 @@
             </div>
         </section>
 
-        {{-- Low Stock Table + Latest Transactions --}}
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div class="lg:col-span-6 min-w-0 bg-white border border-slate-200 rounded-2xl overflow-hidden">
                 <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
@@ -317,7 +313,7 @@
                     </div>
                     <a
                         href="{{ route('stock.index') }}"
-                        class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-900 shrink-0"
+                        class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-900 shrink-0"
                     >
                         Kelola Stok
                     </a>
@@ -380,7 +376,7 @@
                                 </div>
                                 <a
                                     href="{{ route('stock.index', ['tab' => 'in', 'product_id' => $product->id]) }}"
-                                    class="w-full inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-xs font-semibold"
+                                    class="w-full inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-xl bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-xs font-semibold"
                                 >
                                     Tambah Stok (Min. {{ $product->min_stock }})
                                 </a>
@@ -398,7 +394,7 @@
                     </div>
                     <a
                         href="{{ route('transactions.index') }}"
-                        class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-900 shrink-0"
+                        class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-900 shrink-0"
                     >
                         Semua Transaksi
                     </a>
@@ -440,7 +436,7 @@
                                     </span>
                                     <a
                                         href="{{ route('transactions.show', $sale) }}"
-                                        class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-900"
+                                        class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-900"
                                     >
                                         Detail
                                     </a>

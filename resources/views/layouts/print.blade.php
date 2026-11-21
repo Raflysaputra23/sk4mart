@@ -37,13 +37,13 @@
                 @if ($backUrl)
                     <a
                         href="{{ $backUrl }}"
-                        class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
                     >
                         Kembali ke Transaksi
                     </a>
                 @endif
 
-                <span class="inline-flex items-center min-h-[36px] px-2.5 py-1 rounded-lg border border-blue-200 bg-[#EFF6FF] text-[#005BA6] text-xs font-semibold">
+                <span class="inline-flex items-center min-h-9 px-2.5 py-1 rounded-lg border border-blue-200 bg-[#EFF6FF] text-[#005BA6] text-xs font-semibold">
                     Ukuran Kertas: {{ $normalizedPaper }}
                 </span>
             </div>
@@ -51,7 +51,7 @@
             <button
                 type="button"
                 onclick="window.print()"
-                class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
             >
                 Cetak Sekarang
             </button>

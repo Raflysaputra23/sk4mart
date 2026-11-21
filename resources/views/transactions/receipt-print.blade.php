@@ -32,6 +32,7 @@
                         width="56"
                         height="56"
                         class="mx-auto max-h-14 w-auto object-contain grayscale contrast-125"
+                        onerror="this.onerror=null; this.src='/icons/icon-192.png?v=4';"
                     >
                 @else
                     <img

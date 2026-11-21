@@ -208,8 +208,6 @@ class ReportService
     }
 
     /**
-     * Build a continuous daily revenue series over N trailing days from payments.paid_at.
-     *
      * @return array<int, array{date: string, label: string, revenue: float, count: int}>
      */
     public function buildDailyRevenueSeries(int $days = 30, ?int $userId = null): array

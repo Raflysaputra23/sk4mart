@@ -81,7 +81,7 @@ class ShiftController extends Controller
     }
 
     /**
-     * @param  array<string, mixed>|null  $focusedSummary
+     * @param  array<string, mixed>
      */
     private function renderShiftPage(
         Request $request,

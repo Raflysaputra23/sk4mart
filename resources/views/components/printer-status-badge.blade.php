@@ -62,7 +62,7 @@
         :aria-expanded="open.toString()"
         aria-haspopup="true"
         aria-label="Status koneksi printer thermal"
-        class="inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border text-xs font-medium transition-colors"
+        class="inline-flex items-center gap-2 min-h-11 px-3 py-2 rounded-lg border text-xs font-medium transition-colors"
         :class="{
             'bg-[#DCFCE7] border-emerald-300 text-[#166534] hover:bg-emerald-100': status === 'connected',
             'bg-[#FEF3C7] border-amber-300 text-[#92400E] hover:bg-amber-100': status === 'connecting',
@@ -79,7 +79,7 @@
             aria-hidden="true"
         ></span>
         <x-lucide-printer class="w-4 h-4 shrink-0" aria-hidden="true" />
-        <span class="hidden md:inline truncate max-w-[230px]" x-text="label">Belum Terhubung</span>
+        <span class="hidden md:inline truncate max-w-57.5" x-text="label">Belum Terhubung</span>
     </button>
 
     <div
@@ -107,7 +107,7 @@
                 type="button"
                 :disabled="busy"
                 @click="runAction((b) => b.connectWebUsb())"
-                class="inline-flex items-center justify-center min-h-[44px] px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                class="inline-flex items-center justify-center min-h-11 px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
             >
                 WebUSB
             </button>
@@ -115,7 +115,7 @@
                 type="button"
                 :disabled="busy"
                 @click="runAction((b) => b.connectWebSerial())"
-                class="inline-flex items-center justify-center min-h-[44px] px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                class="inline-flex items-center justify-center min-h-11 px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
             >
                 Web Serial
             </button>
@@ -123,7 +123,7 @@
                 type="button"
                 :disabled="busy"
                 @click="runAction((b) => b.connectWebBluetooth())"
-                class="inline-flex items-center justify-center min-h-[44px] px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                class="inline-flex items-center justify-center min-h-11 px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
             >
                 Bluetooth BLE
             </button>
@@ -131,7 +131,7 @@
                 type="button"
                 :disabled="busy"
                 @click="runAction((b) => b.setMode('rawbt'))"
-                class="inline-flex items-center justify-center min-h-[44px] px-2.5 py-2 rounded-lg border text-xs font-semibold"
+                class="inline-flex items-center justify-center min-h-11 px-2.5 py-2 rounded-lg border text-xs font-semibold"
                 :class="mode === 'rawbt' && status === 'connected' ? 'border-[#0072CE] bg-[#EFF6FF] text-[#005BA6]' : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-900'"
             >
                 RawBT Android
@@ -140,7 +140,7 @@
                 type="button"
                 :disabled="busy"
                 @click="runAction((b) => b.setMode('system'))"
-                class="col-span-2 inline-flex items-center justify-center min-h-[44px] px-2.5 py-2 rounded-lg border text-xs font-semibold"
+                class="col-span-2 inline-flex items-center justify-center min-h-11 px-2.5 py-2 rounded-lg border text-xs font-semibold"
                 :class="mode === 'system' && status === 'connected' ? 'border-[#0072CE] bg-[#EFF6FF] text-[#005BA6]' : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-900'"
             >
                 Aktifkan Mode Cetak Sistem (OS)
@@ -152,7 +152,7 @@
                 type="button"
                 :disabled="busy"
                 @click="runAction((b) => b.disconnect())"
-                class="inline-flex items-center justify-center w-full min-h-[44px] px-3 py-2 rounded-lg border border-red-300 bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold"
+                class="inline-flex items-center justify-center w-full min-h-11 px-3 py-2 rounded-lg border border-red-300 bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold"
             >
                 Putuskan Koneksi Printer
             </button>
@@ -162,7 +162,7 @@
             <div class="pt-2 border-t border-slate-200">
                 <a
                     href="{{ route('settings.index') }}"
-                    class="inline-flex items-center justify-center w-full min-h-[44px] px-3 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-xs font-semibold transition-colors"
+                    class="inline-flex items-center justify-center w-full min-h-11 px-3 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-xs font-semibold transition-colors"
                 >
                     Atur Printer di Pengaturan Toko
                 </a>

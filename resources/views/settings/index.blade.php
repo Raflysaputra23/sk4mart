@@ -287,6 +287,7 @@
                                             width="64"
                                             height="64"
                                             class="w-16 h-16 object-contain"
+                                            x-on:error="$event.target.src='/icons/icon-192.png?v=4'"
                                         >
                                     </template>
                                     <template x-if="!activeLogoPreviewUrl()">

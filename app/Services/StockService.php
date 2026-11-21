@@ -12,9 +12,6 @@ class StockService
 {
     private const MAX_STOCK_VALUE = 2147483647;
 
-    /**
-     * Record a manual incoming stock movement and increment product stock safely.
-     */
     public function recordIn(Product $product, int $quantity, ?string $description, User $actor): StockMovement
     {
         $this->assertValidPositiveQuantity($quantity, 'Jumlah barang masuk minimal 1.');
@@ -58,9 +55,6 @@ class StockService
         });
     }
 
-    /**
-     * Record a manual outgoing stock movement with mandatory reason and non-negative guard.
-     */
     public function recordOut(Product $product, int $quantity, string $reason, ?string $description, User $actor): StockMovement
     {
         $this->assertValidPositiveQuantity($quantity, 'Jumlah barang keluar minimal 1.');
@@ -103,9 +97,6 @@ class StockService
         });
     }
 
-    /**
-     * Adjust product stock to match physical count with mandatory reason and directional audit description.
-     */
     public function recordAdjustment(Product $product, int $actualStock, string $reason, ?string $description, User $actor): StockMovement
     {
         if ($actualStock < 0) {

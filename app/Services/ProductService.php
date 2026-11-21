@@ -13,8 +13,6 @@ use Throwable;
 class ProductService
 {
     /**
-     * Create a new product with an optional uploaded image.
-     *
      * @param  array<string, mixed>  $data
      */
     public function create(array $data, ?UploadedFile $image, User $actor): Product
@@ -62,8 +60,6 @@ class ProductService
     }
 
     /**
-     * Update an existing product and optionally replace or remove its stored image.
-     *
      * @param  array<string, mixed>  $data
      */
     public function update(Product $product, array $data, ?UploadedFile $image, bool $removeImage, User $actor): Product
@@ -121,9 +117,7 @@ class ProductService
         return $updated;
     }
 
-    /**
-     * Soft-deactivate a product referenced by sale items or stock movements, or delete it permanently if unused.
-     */
+
     public function deleteOrDeactivate(Product $product, User $actor): string
     {
         $imageToDelete = null;

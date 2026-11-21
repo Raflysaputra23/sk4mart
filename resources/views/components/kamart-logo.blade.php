@@ -23,6 +23,7 @@
 @endphp
 
 <div {{ $attributes->merge(['class' => 'inline-flex items-center gap-3 min-w-0']) }}>
+    
     @if ($logoUrl)
         <img
             src="{{ $logoUrl }}"
@@ -30,6 +31,7 @@
             width="{{ $pixelSize }}"
             height="{{ $pixelSize }}"
             class="{{ $sizeClasses }} rounded-lg object-cover shrink-0 bg-transparent"
+            onerror="this.onerror=null; this.src='/icons/icon-192.png?v=4';"
         >
     @else
         <img

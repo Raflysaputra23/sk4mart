@@ -1,7 +1,7 @@
 {
     "name": "SK4MART - Business Center POS",
     "short_name": "SK4MART",
-    "description": "Sistem Kasir dan Inventaris Business Center",
+    "description": "Sistem Kasir dan Inventaris Business Center untuk Sekolah SMK PGRI 4 Bandar Lampung",
     "lang": "id",
     "start_url": "/",
     "scope": "/",
