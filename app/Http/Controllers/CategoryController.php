@@ -6,9 +6,12 @@ use App\Http\Requests\StoreCategoryRequest;
 use App\Http\Requests\UpdateCategoryRequest;
 use App\Models\Category;
 use App\Services\ActivityLogger;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CategoryController extends Controller
@@ -38,17 +41,28 @@ class CategoryController extends Controller
 
     public function store(StoreCategoryRequest $request): RedirectResponse
     {
-        $category = DB::transaction(function () use ($request): Category {
-            $created = Category::create($request->validated());
+        try {
+            $category = DB::transaction(function () use ($request): Category {
+                $created = Category::create($request->validated());
 
-            ActivityLogger::log(
-                $request->user(),
-                'category_created',
-                "Menambahkan kategori produk {$created->name}."
-            );
+                ActivityLogger::log(
+                    $request->user(),
+                    'category_created',
+                    "Menambahkan kategori produk {$created->name}."
+                );
 
-            return $created;
-        });
+                return $created;
+            });
+        } catch (QueryException $exception) {
+            $sqlState = (string) ($exception->errorInfo[0] ?? $exception->getCode());
+            if ($exception instanceof UniqueConstraintViolationException || $sqlState === '23505') {
+                throw ValidationException::withMessages([
+                    'name' => 'Nama kategori sudah digunakan.',
+                ]);
+            }
+
+            throw $exception;
+        }
 
         return redirect()
             ->route('categories.index')
@@ -57,40 +71,74 @@ class CategoryController extends Controller
 
     public function update(UpdateCategoryRequest $request, Category $category): RedirectResponse
     {
-        DB::transaction(function () use ($request, $category): void {
-            $category->update($request->validated());
+        try {
+            $updatedName = DB::transaction(function () use ($request, $category): string {
+                $locked = Category::query()->whereKey($category->id)->lockForUpdate()->firstOrFail();
+                $locked->update($request->validated());
 
-            ActivityLogger::log(
-                $request->user(),
-                'category_updated',
-                "Memperbarui kategori produk {$category->name}."
-            );
-        });
+                ActivityLogger::log(
+                    $request->user(),
+                    'category_updated',
+                    "Memperbarui kategori produk {$locked->name}."
+                );
+
+                return $locked->name;
+            });
+        } catch (QueryException $exception) {
+            $sqlState = (string) ($exception->errorInfo[0] ?? $exception->getCode());
+            if ($exception instanceof UniqueConstraintViolationException || $sqlState === '23505') {
+                throw ValidationException::withMessages([
+                    'name' => 'Nama kategori sudah digunakan.',
+                ]);
+            }
+
+            throw $exception;
+        }
 
         return redirect()
             ->route('categories.index')
-            ->with('success', "Kategori \"{$category->name}\" berhasil diperbarui.");
+            ->with('success', "Kategori \"{$updatedName}\" berhasil diperbarui.");
     }
 
     public function destroy(Request $request, Category $category): RedirectResponse
     {
-        if ($category->products()->exists()) {
-            return redirect()
-                ->route('categories.index')
-                ->with('error', "Kategori \"{$category->name}\" tidak dapat dihapus karena masih memiliki produk.");
-        }
-
         $categoryName = $category->name;
 
-        DB::transaction(function () use ($request, $category, $categoryName): void {
-            $category->delete();
+        try {
+            $deleted = DB::transaction(function () use ($request, $category, &$categoryName): bool {
+                $locked = Category::query()->whereKey($category->id)->lockForUpdate()->firstOrFail();
+                $categoryName = $locked->name;
 
-            ActivityLogger::log(
-                $request->user(),
-                'category_deleted',
-                "Menghapus kategori produk {$categoryName}."
-            );
-        });
+                if ($locked->products()->exists()) {
+                    return false;
+                }
+
+                $locked->delete();
+
+                ActivityLogger::log(
+                    $request->user(),
+                    'category_deleted',
+                    "Menghapus kategori produk {$categoryName}."
+                );
+
+                return true;
+            });
+        } catch (QueryException $exception) {
+            $sqlState = (string) ($exception->errorInfo[0] ?? $exception->getCode());
+            if ($sqlState === '23503') {
+                return redirect()
+                    ->route('categories.index')
+                    ->with('error', "Kategori \"{$categoryName}\" tidak dapat dihapus karena masih memiliki produk.");
+            }
+
+            throw $exception;
+        }
+
+        if (! $deleted) {
+            return redirect()
+                ->route('categories.index')
+                ->with('error', "Kategori \"{$categoryName}\" tidak dapat dihapus karena masih memiliki produk.");
+        }
 
         return redirect()
             ->route('categories.index')

@@ -8,7 +8,7 @@
 
 <x-layouts.app title="Log Aktivitas">
     <div class="space-y-6">
-        {{-- Header --}}
+        {{-- Bagian header --}}
         <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div class="min-w-0">
@@ -19,17 +19,17 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                    <span class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-lg bg-[#EFF6FF] text-[#005BA6] text-xs font-semibold">
+                    <span class="inline-flex items-center min-h-9 px-3 py-1.5 rounded-lg bg-[#EFF6FF] text-[#005BA6] text-xs font-semibold">
                         Hari Ini: {{ $stats['today'] }}
                     </span>
-                    <span class="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold">
+                    <span class="inline-flex items-center min-h-9 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold">
                         Total Log: {{ $stats['total'] }}
                     </span>
                 </div>
             </div>
         </section>
 
-        {{-- Filter Bar --}}
+        {{-- Bagian filter --}}
         <section aria-label="Filter log aktivitas" class="bg-white border border-slate-200 rounded-2xl p-5">
             <form method="GET" action="{{ route('activity-logs.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
                 <div class="min-w-0 lg:col-span-3">
@@ -40,7 +40,7 @@
                         name="search"
                         value="{{ $filters['search'] }}"
                         placeholder="Invoice, keterangan, atau IP..."
-                        class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500"
+                        class="w-full min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500"
                     >
                 </div>
 
@@ -49,7 +49,7 @@
                     <select
                         id="log-user"
                         name="user_id"
-                        class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                        class="w-full min-h-11 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                     >
                         <option value="">Semua Pengguna</option>
                         @foreach ($users as $logUser)
@@ -65,7 +65,7 @@
                     <select
                         id="log-activity"
                         name="activity"
-                        class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                        class="w-full min-h-11 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                     >
                         <option value="">Semua Jenis</option>
                         @foreach ($activityTypes as $activityType)
@@ -83,7 +83,7 @@
                         type="date"
                         name="start_date"
                         value="{{ $filters['start_date'] }}"
-                        class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                        class="w-full min-h-11 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                     >
                 </div>
 
@@ -94,21 +94,21 @@
                         type="date"
                         name="end_date"
                         value="{{ $filters['end_date'] }}"
-                        class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                        class="w-full min-h-11 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                     >
                 </div>
 
                 <div class="sm:col-span-2 lg:col-span-12 flex flex-wrap items-center sm:justify-end gap-2 pt-1">
                     <button
                         type="submit"
-                        class="inline-flex items-center justify-center min-h-[44px] px-5 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-5 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
                     >
                         Terapkan Filter
                     </button>
                     @if ($hasActiveFilter)
                         <a
                             href="{{ route('activity-logs.index') }}"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold"
                         >
                             Reset
                         </a>
@@ -117,7 +117,7 @@
             </form>
         </section>
 
-        {{-- Logs Table / Cards --}}
+        {{-- Daftar log aktivitas --}}
         <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
             @if ($logs->isEmpty())
                 <div class="p-8 text-center max-w-md mx-auto">
@@ -133,7 +133,7 @@
                         <div class="mt-4">
                             <a
                                 href="{{ route('activity-logs.index') }}"
-                                class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
+                                class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
                             >
                                 Tampilkan Semua Log
                             </a>
@@ -169,7 +169,7 @@
                                             {{ $log->activity }}
                                         </span>
                                     </td>
-                                    <td class="px-4 py-3.5 text-slate-800 break-words max-w-md">
+                                    <td class="px-4 py-3.5 text-slate-800 wrap-break-word max-w-md">
                                         {{ $log->description }}
                                     </td>
                                     <td class="px-5 py-3.5 whitespace-nowrap text-xs font-medium text-slate-600">
@@ -193,7 +193,7 @@
                                     {{ $log->activity }}
                                 </span>
                             </div>
-                            <p class="text-sm text-slate-800 break-words">{{ $log->description }}</p>
+                            <p class="text-sm text-slate-800 wrap-break-word">{{ $log->description }}</p>
                             @if ($log->ip_address)
                                 <p class="text-xs text-slate-600">IP: {{ $log->ip_address }}</p>
                             @endif

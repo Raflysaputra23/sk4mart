@@ -52,7 +52,7 @@ class AuthAndRoleTest extends TestCase
             ->assertSee('name="username"', false)
             ->assertSee('name="password"', false);
 
-        // Wrong password is rejected
+        // Tolak password yang salah
         $this->from('/login')
             ->post('/login', [
                 'username' => 'admin',
@@ -62,7 +62,7 @@ class AuthAndRoleTest extends TestCase
             ->assertSessionHasErrors('username');
         $this->assertGuest();
 
-        // Inactive user with valid credentials is rejected with specific Indonesian message
+        // Tolak pengguna nonaktif dengan pesan khusus
         $this->from('/login')
             ->post('/login', [
                 'username' => $inactive->username,
@@ -74,7 +74,7 @@ class AuthAndRoleTest extends TestCase
             ]);
         $this->assertGuest();
 
-        // Valid admin login succeeds and logs activity
+        // Login admin berhasil dan tercatat di log aktivitas
         $this->post('/login', [
             'username' => 'admin',
             'password' => 'password',
@@ -86,10 +86,10 @@ class AuthAndRoleTest extends TestCase
             'activity' => 'login',
         ]);
 
-        // Authenticated user visiting /login redirects to /dashboard
+        // Pengguna yang sudah login diarahkan ke dashboard
         $this->get('/login')->assertRedirect('/dashboard');
 
-        // Logout clears session and logs activity
+        // Logout menghapus sesi dan mencatat log aktivitas
         $this->post('/logout')->assertRedirect('/login');
         $this->assertGuest();
         $this->assertDatabaseHas('activity_logs', [
@@ -97,7 +97,7 @@ class AuthAndRoleTest extends TestCase
             'activity' => 'logout',
         ]);
 
-        // Valid kasir login succeeds
+        // Login kasir berhasil
         $this->post('/login', [
             'username' => 'kasir',
             'password' => 'password',

@@ -53,7 +53,20 @@ class AuthController extends Controller
             $request->ip()
         );
 
-        return redirect()->intended(route('dashboard'));
+        $intended = $request->session()->pull('url.intended');
+        $targetUrl = route('dashboard');
+
+        if (is_string($intended) && $intended !== '') {
+            $path = (string) (parse_url($intended, PHP_URL_PATH) ?? '');
+            $isAdminOnlyPath = preg_match('/^\/(users|settings|reports|categories|stock|activity-logs)(\/|$)/', $path) === 1
+                || preg_match('/^\/products\/(create|\d+\/edit)(\/|$)/', $path) === 1;
+
+            if ($request->user()->isAdmin() || ! $isAdminOnlyPath) {
+                $targetUrl = $intended;
+            }
+        }
+
+        return redirect()->to($targetUrl);
     }
 
     public function logout(Request $request): RedirectResponse

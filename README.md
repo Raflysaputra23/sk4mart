@@ -47,7 +47,7 @@ Sistem Kasir (Point of Sale) dan Manajemen Inventaris berbasis web yang dirancan
 ## Teknologi yang Digunakan
 
 - **Backend**: PHP 8.2+, Laravel 12
-- **Database**: PostgreSQL (direkomendasikan) atau SQLite / MySQL
+- **Database**: PostgreSQL 15+ (wajib digunakan; skema memanfaatkan *check constraint*, indeks parsial unik, dan penguncian transaksi PostgreSQL)
 - **Frontend**: Tailwind CSS v4, Alpine.js, Blade Lucide Icons
 - **Tipografi**: Poppins & Space Grotesk (self-hosted, bekerja offline)
 - **Ekspor Dokumen**: Barryvdh DomPDF & Simplexlsxgen
@@ -60,8 +60,7 @@ Sistem Kasir (Point of Sale) dan Manajemen Inventaris berbasis web yang dirancan
 Pastikan perangkat komputer atau server Anda telah terpasang perangkat lunak berikut:
 
 1. **PHP >= 8.2** dengan ekstensi berikut aktif di file `php.ini`:
-   - `pdo_pgsql` dan `pgsql` (jika menggunakan PostgreSQL)
-   - `pdo_sqlite` (jika menggunakan SQLite)
+   - `pdo_pgsql` dan `pgsql` (ekstensi PostgreSQL wajib aktif)
    - `mbstring`
    - `openssl`
    - `tokenizer`
@@ -129,13 +128,13 @@ Buka file `.env` menggunakan editor teks VS Code, kemudian sesuaikan konfigurasi
 
 **Contoh untuk PostgreSQL**:
 
-Pastikan database bernama `sk4mart` sudah dibuat di PostgreSQL Anda terlebih dahulu:
+Pastikan database bernama `kamart` (atau `sk4mart` sesuai preferensi Anda) sudah dibuat di PostgreSQL terlebih dahulu, lalu samakan `DB_DATABASE` pada `.env`:
 
 ```env
 DB_CONNECTION=pgsql
 DB_HOST=127.0.0.1
 DB_PORT=5432
-DB_DATABASE=sk4mart
+DB_DATABASE=kamart
 DB_USERNAME=postgres
 DB_PASSWORD=
 ```

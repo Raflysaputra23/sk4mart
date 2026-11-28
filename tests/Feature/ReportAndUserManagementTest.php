@@ -16,6 +16,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class ReportAndUserManagementTest extends TestCase
@@ -172,16 +173,16 @@ class ReportAndUserManagementTest extends TestCase
         $fiveDaysAgo = now()->subDays(5);
         $today = now();
 
-        // Deferred QRIS sale: created 5 days ago, paid today -> MUST count under today's paid_at, NOT 5 days ago
+        // Penjualan QRIS tunda masuk omzet hari bayar bukan 5 hari lalu
         $this->createCompletedSale($kasirA, $shiftA, $roti, 2, 'qris', 'INV-REP-DEFERRED', $fiveDaysAgo, $today);
 
-        // Today's Cash sale by Kasir B
+        // Penjualan tunai hari ini oleh Kasir B
         $this->createCompletedSale($kasirB, $shiftB, $kopi, 3, 'cash', 'INV-REP-CASH', $today, $today);
 
-        // Pending sale today (must NOT be in completed revenue, must be in pending_summary)
+        // Transaksi pending hari ini masuk ringkasan pending bukan omzet selesai
         $this->createPendingSale($kasirA, $shiftA, $roti, 4, 'cash', 'INV-REP-PENDING', $today);
 
-        // Cancelled sale today (must NOT be in completed revenue, must be in cancelled_summary)
+        // Transaksi batal hari ini masuk ringkasan batal bukan omzet selesai
         $cancelledSale = Sale::create([
             'invoice_number' => 'INV-REP-CANCEL',
             'user_id' => $kasirA->id,
@@ -219,7 +220,7 @@ class ReportAndUserManagementTest extends TestCase
         $this->assertEquals(15500.0, $todayReport['average_transaction']);
         $this->assertEquals(21000.0, $todayReport['cash_revenue']);
         $this->assertEquals(10000.0, $todayReport['qris_revenue']);
-        // Gross profit: (5000-3000)*2 + (7000-4000)*3 = 4000 + 9000 = 13000
+        // Laba kotor: (5000-3000)*2 + (7000-4000)*3 = 13000
         $this->assertEquals(13000.0, $todayReport['gross_profit_estimate']);
         $this->assertSame(1, $todayReport['pending_summary']['count']);
         $this->assertEquals(20000.0, $todayReport['pending_summary']['total_amount']);
@@ -228,7 +229,7 @@ class ReportAndUserManagementTest extends TestCase
         $this->assertSame(2, $todayReport['stock_summary']['active_count']);
         $this->assertSame(1, $todayReport['stock_summary']['low_stock_count']);
 
-        // 5 days ago custom window must NOT include deferred sale paid today
+        // Rentang 5 hari lalu tidak menyertakan transaksi tunda yang dibayar hari ini
         $fiveDaysReport = $reportService->build([
             'period' => 'custom',
             'start_date' => $fiveDaysAgo->format('Y-m-d'),
@@ -237,10 +238,10 @@ class ReportAndUserManagementTest extends TestCase
         $this->assertSame(0, $fiveDaysReport['completed_count']);
         $this->assertEquals(0.0, $fiveDaysReport['total_revenue']);
 
-        // Kasir cannot access /reports
+        // Kasir dilarang membuka halaman laporan
         $this->actingAs($kasirA)->get('/reports')->assertForbidden();
 
-        // Admin HTTP filters by period, user_id, and method
+        // Filter laporan admin menurut periode, user_id, dan metode bayar
         $this->actingAs($admin)
             ->get('/reports?period=today&user_id='.$kasirA->id.'&method=qris')
             ->assertOk()
@@ -249,10 +250,119 @@ class ReportAndUserManagementTest extends TestCase
             ->assertDontSee('INV-REP-CASH')
             ->assertDontSee('INV-REP-PENDING');
 
-        // Malformed array query params must not crash with 500
+        // Query array tidak valid tidak memicu error 500
         $this->actingAs($admin)
             ->get('/reports?period[]=today&start_date[]=bad&end_date=not-a-date&user_id[]=1&method[]=qris')
             ->assertOk();
+    }
+
+    public function test_admin_reports_paginate_top_products_and_completed_transactions_at_10_per_page_without_affecting_exports(): void
+    {
+        StoreSetting::current();
+
+        $admin = User::factory()->admin()->create();
+        $kasir = User::factory()->create(['name' => 'Kasir Paginasi', 'role' => 'kasir']);
+        $category = Category::create(['name' => 'Kebutuhan']);
+
+        $shift = CashShift::create([
+            'user_id' => $kasir->id,
+            'opening_cash' => 100000,
+            'opened_at' => now()->subHours(2),
+            'status' => 'open',
+        ]);
+
+        $dayStart = now()->startOfDay();
+        $sales = [];
+
+        for ($i = 1; $i <= 12; $i++) {
+            $num = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            $product = Product::create([
+                'category_id' => $category->id,
+                'code' => "PRD-P{$num}",
+                'name' => "Produk Urut {$num}",
+                'purchase_price' => 1000,
+                'selling_price' => 2000,
+                'stock' => 50,
+                'min_stock' => 5,
+                'unit' => 'pcs',
+                'is_active' => true,
+            ]);
+
+            $qty = 13 - $i;
+            $paidAt = $dayStart->copy()->addMinutes($i);
+
+            $sales[$i] = $this->createCompletedSale(
+                $kasir,
+                $shift,
+                $product,
+                $qty,
+                'cash',
+                "INV-PAG-{$num}",
+                $paidAt,
+                $paidAt
+            );
+        }
+
+        // Halaman 1: Produk Terlaris 01..10, Transaksi Lunas 12..03, ringkasan tetap 12 transaksi
+        $page1Response = $this->actingAs($admin)->get('/reports?period=today')->assertOk();
+        $page1Html = $page1Response->getContent();
+        $this->assertStringContainsString('12 transaksi selesai', $page1Html);
+
+        $topSection1 = Str::between($page1Html, 'id="produk-terlaris"', 'id="rincian-transaksi"');
+        $txSection1 = Str::after($page1Html, 'id="rincian-transaksi"');
+
+        $this->assertStringContainsString('Menampilkan 1-10 dari 12 produk', $topSection1);
+        $this->assertStringContainsString('Produk Urut 01', $topSection1);
+        $this->assertStringContainsString('Produk Urut 10', $topSection1);
+        $this->assertStringNotContainsString('Produk Urut 11', $topSection1);
+        $this->assertStringNotContainsString('Produk Urut 12', $topSection1);
+        $this->assertStringContainsString('top_page=2', $topSection1);
+
+        $this->assertStringContainsString('Menampilkan 1-10 dari 12 transaksi', $txSection1);
+        $this->assertStringContainsString('INV-PAG-12', $txSection1);
+        $this->assertStringContainsString('INV-PAG-03', $txSection1);
+        $this->assertStringNotContainsString('INV-PAG-02', $txSection1);
+        $this->assertStringNotContainsString('INV-PAG-01', $txSection1);
+        $this->assertStringContainsString('tx_page=2', $txSection1);
+        $this->assertStringContainsString(route('transactions.show', $sales[12]), $txSection1);
+
+        // Halaman 2 kedua tabel saling mempertahankan query halaman masing-masing dan filter
+        $page2Response = $this->actingAs($admin)->get('/reports?period=today&top_page=2&tx_page=2')->assertOk();
+        $page2Html = $page2Response->getContent();
+        $this->assertStringContainsString('12 transaksi selesai', $page2Html);
+
+        $topSection2 = Str::between($page2Html, 'id="produk-terlaris"', 'id="rincian-transaksi"');
+        $txSection2 = Str::after($page2Html, 'id="rincian-transaksi"');
+
+        $this->assertStringContainsString('Menampilkan 11-12 dari 12 produk', $topSection2);
+        $this->assertStringContainsString('Produk Urut 11', $topSection2);
+        $this->assertStringContainsString('Produk Urut 12', $topSection2);
+        $this->assertStringNotContainsString('Produk Urut 01', $topSection2);
+        $this->assertStringContainsString('tx_page=2', $topSection2);
+
+        $this->assertStringContainsString('Menampilkan 11-12 dari 12 transaksi', $txSection2);
+        $this->assertStringContainsString('INV-PAG-02', $txSection2);
+        $this->assertStringContainsString('INV-PAG-01', $txSection2);
+        $this->assertStringNotContainsString('INV-PAG-12', $txSection2);
+        $this->assertStringContainsString('top_page=2', $txSection2);
+        $this->assertStringContainsString(route('transactions.show', $sales[1]), $txSection2);
+
+        // Parameter halaman tidak valid atau melewati batas akhir tetap aman (tidak 500)
+        $this->actingAs($admin)->get('/reports?period=today&top_page[]=2&tx_page=abc')->assertOk();
+        $outOfRangeHtml = $this->actingAs($admin)->get('/reports?period=today&top_page=99&tx_page=99')->assertOk()->getContent();
+        $this->assertStringContainsString('Tidak ada data pada halaman ini', $outOfRangeHtml);
+        $this->assertStringContainsString('Tidak ada transaksi pada halaman ini', $outOfRangeHtml);
+        $this->assertStringContainsString('top_page=1', $outOfRangeHtml);
+        $this->assertStringContainsString('tx_page=1', $outOfRangeHtml);
+
+        // Ekspor PDF dan Excel tetap lengkap 12 data (tidak terpotong pagination 10/halaman)
+        $exportReport = app(ReportService::class)->build(['period' => 'today']);
+        $this->assertIsArray($exportReport['top_products']);
+        $this->assertCount(12, $exportReport['top_products']);
+        $this->assertCount(12, $exportReport['transactions']);
+
+        $this->actingAs($admin)->get('/reports/pdf?period=today')->assertOk();
+        $this->actingAs($admin)->get('/reports/excel?period=today')->assertOk();
     }
 
     public function test_admin_can_export_report_to_pdf_and_xlsx(): void
@@ -333,7 +443,7 @@ class ReportAndUserManagementTest extends TestCase
             'activity' => 'user_created',
         ]);
 
-        // Deactivate newly created kasir
+        // Nonaktifkan kasir yang baru dibuat
         $this->actingAs($admin)->get(route('users.edit', $created))->assertOk();
         $this->actingAs($admin)->put(route('users.update', $created), [
             'name' => 'Rina Kasir Baru',
@@ -350,7 +460,7 @@ class ReportAndUserManagementTest extends TestCase
             'activity' => 'user_updated',
         ]);
 
-        // Reactivate & reset password
+        // Aktifkan kembali lalu reset password
         $this->actingAs($admin)->put(route('users.update', $created), [
             'name' => 'Rina Kasir Baru',
             'username' => 'rina.kasir',
@@ -372,7 +482,7 @@ class ReportAndUserManagementTest extends TestCase
             'activity' => 'user_password_reset',
         ]);
 
-        // Verify login works with reset password
+        // Pastikan login berhasil dengan password baru
         $this->post('/logout');
         $this->post('/login', [
             'username' => 'rina.kasir',
@@ -389,12 +499,12 @@ class ReportAndUserManagementTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Inactive admin must NOT count toward active admin count
+        // Admin nonaktif tidak dihitung sebagai admin aktif
         User::factory()->admin()->inactive()->create([
             'username' => 'admin_nonaktif',
         ]);
 
-        // Attempting to deactivate sole active admin fails
+        // Menonaktifkan admin aktif terakhir harus gagal
         $this->actingAs($soleAdmin)
             ->from(route('users.edit', $soleAdmin))
             ->put(route('users.update', $soleAdmin), [
@@ -410,7 +520,7 @@ class ReportAndUserManagementTest extends TestCase
         $this->assertTrue($soleAdmin->is_active);
         $this->assertSame('admin', $soleAdmin->role);
 
-        // Attempting to demote sole active admin to kasir fails
+        // Menurunkan peran admin aktif terakhir ke kasir harus gagal
         $this->actingAs($soleAdmin)
             ->from(route('users.edit', $soleAdmin))
             ->put(route('users.update', $soleAdmin), [
@@ -426,7 +536,7 @@ class ReportAndUserManagementTest extends TestCase
         $this->assertTrue($soleAdmin->is_active);
         $this->assertSame('admin', $soleAdmin->role);
 
-        // Adding a second active admin allows updating the second admin
+        // Menambah admin aktif kedua mengizinkan pembaruan admin tersebut
         $secondAdmin = User::factory()->admin()->create([
             'username' => 'admin_kedua',
             'is_active' => true,
@@ -444,7 +554,7 @@ class ReportAndUserManagementTest extends TestCase
         $secondAdmin->refresh();
         $this->assertSame('kasir', $secondAdmin->role);
 
-        // Now soleAdmin is once again the last active admin -> protected
+        // Kini soleAdmin kembali menjadi admin aktif terakhir dan terlindungi
         $this->actingAs($soleAdmin)
             ->from(route('users.edit', $soleAdmin))
             ->put(route('users.update', $soleAdmin), [
@@ -484,7 +594,7 @@ class ReportAndUserManagementTest extends TestCase
             ->assertSee('Menyelesaikan transaksi INV-LOG-001.')
             ->assertDontSee('Memperbarui pengaturan toko SK4MART.');
 
-        // Malformed query guards
+        // Proteksi parameter query tidak valid
         $this->actingAs($admin)
             ->get('/activity-logs?user_id[]=1&activity[]=sale_completed&search[]=abc&start_date=invalid')
             ->assertOk();
@@ -498,7 +608,7 @@ class ReportAndUserManagementTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Simulate submitting the inline status toggle form directly from /users after losing the last other admin
+        // Simulasi klik toggle status langsung setelah kehilangan admin aktif lain
         $response = $this->actingAs($soleAdmin)
             ->from(route('users.index'))
             ->put(route('users.update', $soleAdmin), [

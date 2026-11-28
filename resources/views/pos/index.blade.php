@@ -1,4 +1,10 @@
 @php
+    $safeOld = static function (string $key, mixed $default = ''): string {
+        $val = old($key, $default);
+
+        return is_scalar($val) ? (string) $val : (string) $default;
+    };
+
     $hasOpenShift = $activeShift !== null;
     $qrisImageUrl = $storeSetting->qrisImageUrl();
     $posConfig = [
@@ -171,7 +177,7 @@
                             type="button"
                             @click="addToCart(product, $el)"
                             :disabled="product.stock <= 0"
-                            class="group text-left bg-white border border-slate-200 rounded-2xl p-3.5 transition-colors flex flex-col justify-between gap-3 min-w-0 min-h-[44px]"
+                            class="group text-left bg-white border border-slate-200 rounded-2xl p-3.5 transition-colors flex flex-col justify-between gap-3 min-w-0 min-h-11"
                             :class="product.stock <= 0 ? 'opacity-65 bg-slate-50 border-slate-200' : 'hover:border-[#0072CE] hover:bg-[#EFF6FF]/40'"
                         >
                             <div class="flex items-start gap-3 min-w-0 w-full">
@@ -232,8 +238,24 @@
             </aside>
         </div>
 
-        <div class="md:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-slate-200 px-4 py-3 shadow-lg">
-            <div class="flex items-center justify-between gap-3">
+        <div class="md:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-slate-200 shadow-lg">
+            <div
+                x-show="checkoutError !== '' && !mobileDrawerOpen"
+                x-cloak
+                role="alert"
+                class="border-b border-red-300 bg-[#FEE2E2] px-4 py-2 flex items-center justify-between gap-2 text-xs font-medium text-[#991B1B]"
+            >
+                <span class="min-w-0 flex-1" x-text="checkoutError"></span>
+                <button
+                    type="button"
+                    @click="checkoutError = ''"
+                    aria-label="Tutup peringatan keranjang"
+                    class="inline-flex items-center justify-center min-w-8 min-h-8 rounded-md text-[#991B1B] hover:bg-red-200 shrink-0"
+                >
+                    <x-lucide-x class="w-4 h-4" aria-hidden="true" />
+                </button>
+            </div>
+            <div class="px-4 py-3 flex items-center justify-between gap-3">
                 <div class="min-w-0">
                     <p class="text-xs font-medium text-slate-600">
                         <span x-text="cartCount()">0</span> item di keranjang
@@ -250,7 +272,7 @@
                         @click="rightTab = 'pending'; mobileDrawerOpen = true"
                         x-show="pendingSales.length > 0"
                         x-cloak
-                        class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl border border-amber-300 bg-[#FEF3C7] text-[#92400E] text-xs font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-xl border border-amber-300 bg-[#FEF3C7] text-[#92400E] text-xs font-semibold"
                     >
                         Pending (<span x-text="pendingSales.length"></span>)
                     </button>
@@ -322,7 +344,7 @@
                     @csrf
                     <input type="hidden" name="redirect_to" value="pos">
 
-                    <div x-data="{ val: @js((string) old('opening_cash', '0')), get step() { const raw = String(this.val ?? '').trim(); if (raw === '') return '5000'; const n = Number(raw); return Number.isInteger(n) && n % 5000 === 0 ? '5000' : '0.01'; } }">
+                    <div x-data="{ val: @js($safeOld('opening_cash', '0')), get step() { const raw = String(this.val ?? '').trim(); if (raw === '') return '5000'; const n = Number(raw); return Number.isInteger(n) && n % 5000 === 0 ? '5000' : '0.01'; } }">
                         <label for="pos-opening-cash" class="block text-sm font-semibold text-slate-900 mb-1">
                             Modal Awal Kas (Rp)
                         </label>
@@ -336,7 +358,7 @@
                             x-model="val"
                             :step="step"
                             required
-                            value="{{ old('opening_cash', '0') }}"
+                            value="{{ $safeOld('opening_cash', '0') }}"
                             class="w-full min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                         >
                         @error('opening_cash')
@@ -359,7 +381,7 @@
                                 aria-describedby="pos-shift-notes-error"
                             @enderror
                             class="w-full px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('notes') ? 'border-red-600' : 'border-slate-300' }}"
-                        >{{ old('notes') }}</textarea>
+                        >{{ $safeOld('notes', '') }}</textarea>
                         @error('notes')
                             <p id="pos-shift-notes-error" class="mt-1 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
                         @enderror
@@ -369,7 +391,7 @@
                         <button
                             type="button"
                             @click="closeShiftModal()"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold"
                         >
                             Nanti Saja
                         </button>
@@ -384,7 +406,7 @@
             </div>
         </div>
 
-        {{-- Stage 2 Payment Confirmation Modal --}}
+        {{-- Modal konfirmasi pembayaran --}}
         <div
             x-show="paymentModalOpen && activePendingSale !== null"
             x-cloak
@@ -429,7 +451,7 @@
                     </div>
                 </div>
 
-                {{-- Method Switch --}}
+                {{-- Pilihan metode bayar --}}
                 <div class="grid grid-cols-2 gap-2">
                     <button
                         type="button"
@@ -449,12 +471,15 @@
                     </button>
                 </div>
 
-                {{-- Cash Inputs --}}
+                {{-- Input bayar tunai --}}
                 <div x-show="paymentMethod === 'cash'" class="space-y-3">
                     <div>
-                        <label for="pos-cash-tendered" class="block text-sm font-semibold text-slate-900 mb-1">
-                            Uang Tunai Diterima (Rp)
-                        </label>
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <label for="pos-cash-tendered" class="block text-sm font-semibold text-slate-900">
+                                Uang Tunai Diterima (Rp)
+                            </label>
+                            <p class="text-sm font-semibold text-slate-600" x-text="formatRupiah(amountPaidInput)"></p>
+                        </div>
                         <input
                             id="pos-cash-tendered"
                             x-ref="cashTenderedInput"
@@ -475,13 +500,13 @@
                         >
                             Uang Pas
                         </button>
-                        @foreach ([10000, 20000, 50000, 100000] as $denom)
+                        @foreach ([1000, 2000, 5000, 10000, 20000, 50000, 100000] as $denom)
                             <button
                                 type="button"
                                 @click="setQuickCash({{ $denom }})"
                                 class="min-h-11 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold"
                             >
-                                Rp {{ number_format($denom, 0, ',', '.') }}
+                                + Rp {{ number_format($denom, 0, ',', '.') }}
                             </button>
                         @endforeach
                     </div>
@@ -495,11 +520,19 @@
                     </div>
                 </div>
 
-                {{-- QRIS Panel --}}
                 <div x-show="paymentMethod === 'qris'" x-cloak class="space-y-3">
                     @if ($qrisImageUrl)
-                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center space-y-2">
-                            <p class="text-xs font-semibold text-slate-700">Tunjukkan kode QRIS statis {{ $storeSetting->store_name }} ke pembeli</p>
+                        <div class="relative rounded-xl border border-slate-200 bg-slate-50 p-4 text-center space-y-2">
+                            <button
+                                type="button"
+                                @click="openQrisZoomModal($el)"
+                                aria-label="Perbesar gambar QRIS"
+                                title="Perbesar gambar QRIS"
+                                class="absolute top-2.5 right-2.5 z-10 inline-flex items-center justify-center min-w-11 min-h-11 rounded-xl border border-slate-400 bg-white text-slate-800 hover:border-[#0072CE] hover:bg-[#EFF6FF] hover:text-[#005BA6] active:bg-blue-100 transition-colors"
+                            >
+                                <x-lucide-expand class="w-4 h-4 shrink-0" aria-hidden="true" />
+                            </button>
+
                             <img
                                 src="{{ $qrisImageUrl }}"
                                 alt="Kode QRIS {{ $storeSetting->store_name }}"
@@ -568,6 +601,51 @@
                 </div>
             </div>
         </div>
+
+        @if ($qrisImageUrl)
+            <div
+                x-show="qrisZoomModalOpen && paymentModalOpen && activePendingSale !== null"
+                x-cloak
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="qris-zoom-modal-title"
+                class="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4"
+            >
+                <div class="fixed inset-0 bg-slate-900/60" @click="closeQrisZoomModal()" aria-hidden="true"></div>
+                <div class="relative z-10 w-full max-w-xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-xl p-4 sm:p-6 space-y-3 sm:space-y-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <h2 id="qris-zoom-modal-title" class="text-base sm:text-lg font-bold text-slate-900 truncate">
+                                QRIS {{ $storeSetting->store_name }}
+                            </h2>
+                            <p
+                                class="mt-0.5 text-sm font-semibold text-[#005BA6]"
+                                x-text="activePendingSale ? ('Total Tagihan: ' + formatRupiah(activePendingSale.total_amount)) : ''"
+                            ></p>
+                        </div>
+                        <button
+                            type="button"
+                            x-ref="qrisZoomCloseBtn"
+                            @click="closeQrisZoomModal()"
+                            aria-label="Tutup perbesaran QRIS"
+                            class="inline-flex items-center justify-center min-w-11 min-h-11 rounded-xl border border-red-300 bg-white text-[#991B1B] hover:bg-[#FEE2E2] active:bg-red-200 transition-colors shrink-0"
+                        >
+                            <x-lucide-x class="w-5 h-5 text-red-600" aria-hidden="true" />
+                        </button>
+                    </div>
+
+                    <div class="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 flex items-center justify-center">
+                        <img
+                            src="{{ $qrisImageUrl }}"
+                            alt="Kode QRIS {{ $storeSetting->store_name }} diperbesar"
+                            width="448"
+                            height="448"
+                            class="w-full max-w-md max-h-[calc(100dvh-11rem)] object-contain mx-auto"
+                        >
+                    </div>
+                </div>
+            </div>
+        @endif
 
         <div
             x-show="cancelModalOpen && cancelTargetSale !== null"

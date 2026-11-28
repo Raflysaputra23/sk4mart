@@ -35,7 +35,7 @@ class StoreSetting extends Model
     }
 
     /**
-     * Return the singleton store settings row, creating defaults if none exist.
+     * Ambil pengaturan toko atau buat bawaan.
      */
     public static function current(): self
     {

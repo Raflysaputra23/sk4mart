@@ -20,6 +20,18 @@
     --color-kamart-blue-soft: #EFF6FF;
 }
 
+::-webkit-scrollbar {
+        width: 5px;
+        height: 10px;
+    }
+
+::-webkit-scrollbar-thumb {
+    background-color: #0072CE;
+    border-radius: 20px;
+}
+
+
+
 @layer base {
     html,
     body {

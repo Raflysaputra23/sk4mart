@@ -102,6 +102,26 @@
                 }
             },
 
+            clearSelectedLogo() {
+                if (this.previewLogoObjectUrl) {
+                    URL.revokeObjectURL(this.previewLogoObjectUrl);
+                    this.previewLogoObjectUrl = null;
+                }
+                if (this.$refs.logoInput) {
+                    this.$refs.logoInput.value = '';
+                }
+            },
+
+            clearSelectedQris() {
+                if (this.previewQrisObjectUrl) {
+                    URL.revokeObjectURL(this.previewQrisObjectUrl);
+                    this.previewQrisObjectUrl = null;
+                }
+                if (this.$refs.qrisInput) {
+                    this.$refs.qrisInput.value = '';
+                }
+            },
+
             syncPrinter() {
                 const bridge = window.KamartPrinter;
                 if (!bridge || typeof bridge.getStatus !== 'function') {
@@ -164,22 +184,15 @@
             }
         }"
     >
-        {{-- Page Header --}}
+        {{-- Header halaman --}}
         <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
                 <div class="min-w-0">
                     <h1 class="text-2xl font-bold tracking-tight text-slate-900">Pengaturan Toko</h1>
                     <p class="mt-1 text-sm text-slate-600">
-                        Kelola identitas toko, unggah logo dan gambar QRIS statis, kustomisasi struk thermal, serta uji koneksi printer.
+                        Kelola identitas toko, unggah logo dan gambar QRIS, kustomisasi struk thermal, serta uji koneksi printer.
                     </p>
                 </div>
-
-                <a
-                    href="{{ route('pos.index') }}"
-                    class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold shrink-0"
-                >
-                    Buka Kasir (POS)
-                </a>
             </div>
         </section>
 
@@ -195,7 +208,7 @@
         @endif
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {{-- Left Column: Settings Form --}}
+            {{-- Kolom kiri form pengaturan --}}
             <form
                 method="POST"
                 action="{{ route('settings.update') }}"
@@ -205,10 +218,10 @@
                 @csrf
                 @method('PUT')
 
-                {{-- Store Identity & QRIS --}}
+                {{-- Identitas toko dan QRIS --}}
                 <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
                     <div class="border-b border-slate-200 pb-3">
-                        <h2 class="text-lg font-bold text-slate-900">Identitas Toko &amp; QRIS Statis</h2>
+                        <h2 class="text-lg font-bold text-slate-900">Identitas Toko &amp; QRIS</h2>
                         <p class="mt-0.5 text-xs text-slate-600">
                             Informasi ini tampil pada header aplikasi, modal QRIS POS, dan bagian atas struk transaksi.
                         </p>
@@ -226,7 +239,7 @@
                                 maxlength="150"
                                 required
                                 x-model="storeName"
-                                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('store_name') ? 'border-[#DC2626]' : 'border-slate-300' }}"
+                                class="w-full min-h-11 px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('store_name') ? 'border-[#DC2626]' : 'border-slate-300' }}"
                             >
                             @error('store_name')
                                 <p class="mt-1 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
@@ -262,14 +275,14 @@
                                 maxlength="30"
                                 x-model="phone"
                                 placeholder="Contoh: 021-5550199"
-                                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('phone') ? 'border-[#DC2626]' : 'border-slate-300' }}"
+                                class="w-full min-h-11 px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('phone') ? 'border-[#DC2626]' : 'border-slate-300' }}"
                             >
                             @error('phone')
                                 <p class="mt-1 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
                             @enderror
                         </div>
 
-                        {{-- Logo Upload --}}
+                        {{-- Upload logo --}}
                         <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <label for="setting-logo" class="text-sm font-semibold text-slate-900">
@@ -287,7 +300,7 @@
                                             width="64"
                                             height="64"
                                             class="w-16 h-16 object-contain"
-                                            x-on:error="$event.target.src='/icons/icon-192.png?v=4'"
+                                            x-on:error="if (!$event.target.src.includes('/icons/icon-192.png')) { $event.target.src = '/icons/icon-192.png?v=4'; }"
                                         >
                                     </template>
                                     <template x-if="!activeLogoPreviewUrl()">
@@ -302,22 +315,35 @@
                                 </div>
 
                                 <div class="flex-1 min-w-0 space-y-2">
-                                    <input
-                                        id="setting-logo"
-                                        type="file"
-                                        name="logo"
-                                        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                                        @change="onLogoSelected($event)"
-                                        class="block w-full text-xs text-slate-700 file:mr-3 file:min-h-[44px] file:px-3.5 file:py-2 file:rounded-lg file:border file:border-slate-300 file:bg-white file:text-xs file:font-semibold file:text-slate-900 hover:file:bg-slate-100"
-                                    >
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <input
+                                            id="setting-logo"
+                                            x-ref="logoInput"
+                                            type="file"
+                                            name="logo"
+                                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                                            @change="onLogoSelected($event)"
+                                            class="block w-full sm:w-auto text-xs text-slate-700 file:mr-3 file:min-h-11 file:px-3.5 file:py-2 file:rounded-lg file:border file:border-slate-300 file:bg-white file:text-xs file:font-semibold file:text-slate-900 hover:file:bg-slate-100"
+                                        >
+                                        <button
+                                            type="button"
+                                            x-show="previewLogoObjectUrl"
+                                            x-cloak
+                                            @click="clearSelectedLogo()"
+                                            class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold"
+                                        >
+                                            Batalkan Pilihan
+                                        </button>
+                                    </div>
 
                                     @if ($existingLogoUrl)
-                                        <label class="inline-flex items-center gap-2 min-h-[44px] text-xs font-medium text-[#991B1B]">
+                                        <label class="inline-flex items-center gap-2 min-h-11 text-xs font-medium text-[#991B1B]">
                                             <input
                                                 type="checkbox"
                                                 name="remove_logo"
                                                 value="1"
                                                 x-model="removeLogo"
+                                                @change="if (removeLogo) clearSelectedLogo()"
                                                 class="w-4 h-4 rounded border-slate-300 text-[#DC2626]"
                                             >
                                             <span>Hapus logo unggahan saat ini (kembali ke ikon bawaan SK4MART)</span>
@@ -330,11 +356,11 @@
                             @enderror
                         </div>
 
-                        {{-- QRIS Upload --}}
+                        {{-- Upload QRIS --}}
                         <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <label for="setting-qris-image" class="text-sm font-semibold text-slate-900">
-                                    Gambar QRIS Statis Toko
+                                    Gambar QRIS Toko
                                 </label>
                                 <span class="text-xs text-slate-600">Ditampilkan saat kasir memilih QRIS</span>
                             </div>
@@ -356,22 +382,35 @@
                                 </div>
 
                                 <div class="flex-1 min-w-0 space-y-2">
-                                    <input
-                                        id="setting-qris-image"
-                                        type="file"
-                                        name="qris_image"
-                                        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                                        @change="onQrisSelected($event)"
-                                        class="block w-full text-xs text-slate-700 file:mr-3 file:min-h-[44px] file:px-3.5 file:py-2 file:rounded-lg file:border file:border-slate-300 file:bg-white file:text-xs file:font-semibold file:text-slate-900 hover:file:bg-slate-100"
-                                    >
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <input
+                                            id="setting-qris-image"
+                                            x-ref="qrisInput"
+                                            type="file"
+                                            name="qris_image"
+                                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                                            @change="onQrisSelected($event)"
+                                            class="block w-full sm:w-auto text-xs text-slate-700 file:mr-3 file:min-h-11 file:px-3.5 file:py-2 file:rounded-lg file:border file:border-slate-300 file:bg-white file:text-xs file:font-semibold file:text-slate-900 hover:file:bg-slate-100"
+                                        >
+                                        <button
+                                            type="button"
+                                            x-show="previewQrisObjectUrl"
+                                            x-cloak
+                                            @click="clearSelectedQris()"
+                                            class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold"
+                                        >
+                                            Batalkan Pilihan
+                                        </button>
+                                    </div>
 
                                     @if ($existingQrisUrl)
-                                        <label class="inline-flex items-center gap-2 min-h-[44px] text-xs font-medium text-[#991B1B]">
+                                        <label class="inline-flex items-center gap-2 min-h-11 text-xs font-medium text-[#991B1B]">
                                             <input
                                                 type="checkbox"
                                                 name="remove_qris_image"
                                                 value="1"
                                                 x-model="removeQris"
+                                                @change="if (removeQris) clearSelectedQris()"
                                                 class="w-4 h-4 rounded border-slate-300 text-[#DC2626]"
                                             >
                                             <span>Hapus gambar QRIS saat ini</span>
@@ -386,7 +425,7 @@
                     </div>
                 </section>
 
-                {{-- Receipt Customization & Auto-Print --}}
+                {{-- Pengaturan struk dan cetak otomatis --}}
                 <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
                     <div class="border-b border-slate-200 pb-3">
                         <h2 class="text-lg font-bold text-slate-900">Kustomisasi Struk &amp; Cetak Otomatis</h2>
@@ -407,7 +446,7 @@
                                 maxlength="150"
                                 required
                                 x-model="receiptTitle"
-                                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('receipt_title') ? 'border-[#DC2626]' : 'border-slate-300' }}"
+                                class="w-full min-h-11 px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('receipt_title') ? 'border-[#DC2626]' : 'border-slate-300' }}"
                             >
                             @error('receipt_title')
                                 <p class="mt-1 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
@@ -418,7 +457,7 @@
                             <span class="block text-sm font-semibold text-slate-900 mb-2">Ukuran Kertas Thermal</span>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <label
-                                    class="flex items-start gap-3 min-h-[44px] p-3.5 rounded-xl border transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#0072CE]"
+                                    class="flex items-start gap-3 min-h-11 p-3.5 rounded-xl border transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#0072CE]"
                                     :class="paperSize === '58mm' ? 'border-[#0072CE] bg-[#EFF6FF]' : 'border-slate-300 bg-white hover:bg-slate-50'"
                                 >
                                     <input
@@ -435,7 +474,7 @@
                                 </label>
 
                                 <label
-                                    class="flex items-start gap-3 min-h-[44px] p-3.5 rounded-xl border transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#0072CE]"
+                                    class="flex items-start gap-3 min-h-11 p-3.5 rounded-xl border transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#0072CE]"
                                     :class="paperSize === '80mm' ? 'border-[#0072CE] bg-[#EFF6FF]' : 'border-slate-300 bg-white hover:bg-slate-50'"
                                 >
                                     <input
@@ -476,7 +515,7 @@
 
                         <div class="space-y-3 pt-1">
                             <input type="hidden" name="show_logo_on_receipt" value="0">
-                            <label class="flex items-start gap-3 min-h-[44px] p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100/70 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#0072CE]">
+                            <label class="flex items-start gap-3 min-h-11 p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100/70 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#0072CE]">
                                 <input
                                     id="setting-show-logo"
                                     type="checkbox"
@@ -492,7 +531,7 @@
                             </label>
 
                             <input type="hidden" name="auto_print_receipt" value="0">
-                            <label class="flex items-start gap-3 min-h-[44px] p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100/70 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#0072CE]">
+                            <label class="flex items-start gap-3 min-h-11 p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100/70 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#0072CE]">
                                 <input
                                     id="setting-auto-print"
                                     type="checkbox"
@@ -512,7 +551,7 @@
                     <div class="pt-2 flex flex-wrap items-center justify-end gap-3">
                         <button
                             type="submit"
-                            class="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
+                            class="inline-flex items-center justify-center min-h-11 px-6 py-2.5 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
                         >
                             Simpan Pengaturan Toko
                         </button>
@@ -520,9 +559,9 @@
                 </section>
             </form>
 
-            {{-- Right Column: Live Receipt Preview & Thermal Printer Bridge --}}
+            {{-- Kolom kanan pratinjau struk dan printer --}}
             <aside class="lg:col-span-5 space-y-6 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto min-w-0">
-                {{-- Live Preview Struk --}}
+                {{-- Pratinjau struk --}}
                 <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                         <div>
@@ -534,7 +573,7 @@
                             <button
                                 type="button"
                                 @click="paperSize = '58mm'"
-                                class="min-h-[44px] px-3.5 py-2 rounded-md text-xs font-semibold transition-colors"
+                                class="min-h-11 px-3.5 py-2 rounded-md text-xs font-semibold transition-colors"
                                 :class="paperSize === '58mm' ? 'bg-[#0072CE] text-white' : 'text-slate-700 hover:bg-slate-200'"
                             >
                                 58mm
@@ -542,7 +581,7 @@
                             <button
                                 type="button"
                                 @click="paperSize = '80mm'"
-                                class="min-h-[44px] px-3.5 py-2 rounded-md text-xs font-semibold transition-colors"
+                                class="min-h-11 px-3.5 py-2 rounded-md text-xs font-semibold transition-colors"
                                 :class="paperSize === '80mm' ? 'bg-[#0072CE] text-white' : 'text-slate-700 hover:bg-slate-200'"
                             >
                                 80mm
@@ -553,7 +592,7 @@
                     <div class="rounded-xl border border-slate-200 bg-slate-100 p-4 overflow-x-auto">
                         <div
                             class="mx-auto bg-white border border-slate-300 rounded-lg shadow-sm p-4 font-mono text-[11px] leading-snug text-slate-900 transition-all"
-                            :class="paperSize === '80mm' ? 'w-full max-w-[310px]' : 'w-full max-w-[228px]'"
+                            :class="paperSize === '80mm' ? 'w-full max-w-77.5' : 'w-full max-w-57'"
                         >
                             <div x-show="showLogoOnReceipt" class="mb-2 text-center">
                                 <template x-if="activeLogoPreviewUrl()">
@@ -563,6 +602,7 @@
                                         width="48"
                                         height="48"
                                         class="mx-auto max-h-12 w-auto object-contain grayscale contrast-125"
+                                        x-on:error="if (!$event.target.src.includes('/icons/icon-192.png')) { $event.target.src = '/icons/icon-192.png?v=4'; }"
                                     >
                                 </template>
                                 <template x-if="!activeLogoPreviewUrl()">
@@ -577,8 +617,8 @@
                             </div>
 
                             <div class="text-center space-y-0.5">
-                                <p class="text-xs font-bold break-words" x-text="receiptTitle || 'SK4MART - BUSINESS CENTER'"></p>
-                                <p x-show="address.trim() !== ''" class="whitespace-pre-line break-words text-[10px]" x-text="address"></p>
+                                <p class="text-xs font-bold wrap-break-word" x-text="receiptTitle || 'SK4MART - BUSINESS CENTER'"></p>
+                                <p x-show="address.trim() !== ''" class="whitespace-pre-line wrap-break-word text-[10px]" x-text="address"></p>
                                 <p x-show="phone.trim() !== ''" class="text-[10px]">Telp: <span x-text="phone"></span></p>
                             </div>
 
@@ -636,13 +676,13 @@
                             </div>
 
                             <div x-show="receiptFooter.trim() !== ''" class="mt-2 pt-2 border-t border-dashed border-slate-400 text-center">
-                                <p class="whitespace-pre-line break-words text-[10px]" x-text="receiptFooter"></p>
+                                <p class="whitespace-pre-line wrap-break-word text-[10px]" x-text="receiptFooter"></p>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                {{-- Printer Connection & Testing Panel --}}
+                {{-- Panel koneksi dan uji printer --}}
                 <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
                     <div class="border-b border-slate-200 pb-3">
                         <h2 class="text-lg font-bold text-slate-900">Koneksi &amp; Uji Printer Thermal</h2>
@@ -686,7 +726,7 @@
                             type="button"
                             :disabled="printerBusy"
                             @click="runPrinterCommand((b) => b.connectWebUsb(), 'Printer WebUSB berhasil terhubung.')"
-                            class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
                         >
                             Hubungkan WebUSB
                         </button>
@@ -695,7 +735,7 @@
                             type="button"
                             :disabled="printerBusy"
                             @click="runPrinterCommand((b) => b.connectWebSerial(), 'Port Web Serial berhasil dibuka.')"
-                            class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
                         >
                             Hubungkan Web Serial
                         </button>
@@ -704,7 +744,7 @@
                             type="button"
                             :disabled="printerBusy"
                             @click="runPrinterCommand((b) => b.connectWebBluetooth(), 'Printer Bluetooth BLE terhubung.')"
-                            class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
                         >
                             Hubungkan Bluetooth BLE
                         </button>
@@ -713,7 +753,7 @@
                             type="button"
                             :disabled="printerBusy"
                             @click="runPrinterCommand((b) => b.setMode('rawbt'), 'Mode RawBT Android diaktifkan.')"
-                            class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-xl border text-xs font-semibold"
                             :class="printerMode === 'rawbt' && printerStatus === 'connected' ? 'border-[#0072CE] bg-[#EFF6FF] text-[#005BA6]' : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-900'"
                         >
                             Mode RawBT Android
@@ -723,7 +763,7 @@
                             type="button"
                             :disabled="printerBusy"
                             @click="runPrinterCommand((b) => b.setMode('system'), 'Mode Cetak Sistem OS diaktifkan.')"
-                            class="sm:col-span-2 inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold"
+                            class="sm:col-span-2 inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-xl border text-xs font-semibold"
                             :class="printerMode === 'system' && printerStatus === 'connected' ? 'border-[#0072CE] bg-[#EFF6FF] text-[#005BA6]' : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-900'"
                         >
                             Aktifkan Mode Cetak Sistem (Driver OS)
@@ -735,7 +775,7 @@
                             type="button"
                             :disabled="printerBusy"
                             @click="runTestPrint()"
-                            class="flex-1 inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-50 text-white text-xs font-semibold"
+                            class="flex-1 inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-50 text-white text-xs font-semibold"
                         >
                             <span x-show="!printerBusy">Tes Cetak Struk</span>
                             <span x-show="printerBusy" x-cloak>Mencetak...</span>
@@ -747,7 +787,7 @@
                             x-cloak
                             :disabled="printerBusy"
                             @click="runPrinterCommand((b) => b.disconnect(), 'Koneksi printer diputuskan.')"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-red-300 bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-red-300 bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold"
                         >
                             Putuskan
                         </button>

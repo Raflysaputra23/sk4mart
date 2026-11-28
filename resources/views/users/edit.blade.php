@@ -10,9 +10,17 @@
 @endphp
 
 <x-layouts.app :title="'Edit Pengguna: '.$managedUser->name">
-    <div class="max-w-3xl space-y-6">
+    <div class="space-y-6">
         <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex flex-col sm:flex-row sm:items-center items-start gap-3">
+                <a
+                    href="{{ route('users.index') }}"
+                    class="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold shrink-0"
+                >
+                    <x-lucide-chevron-left class="w-4 h-4 shrink-0 hidden sm:inline-block" />
+                    <span class="sm:hidden">Kembali ke Daftar Pengguna</span>
+                </a>
+                
                 <div class="min-w-0">
                     <h1 class="text-2xl font-bold tracking-tight text-slate-900 truncate">
                         Edit Pengguna: {{ $managedUser->name }}
@@ -21,12 +29,6 @@
                         Perbarui identitas akun, peran, status aktif, atau atur ulang password pengguna.
                     </p>
                 </div>
-                <a
-                    href="{{ route('users.index') }}"
-                    class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold shrink-0"
-                >
-                    Kembali ke Daftar
-                </a>
             </div>
         </section>
 
@@ -50,7 +52,7 @@
             </div>
         @endif
 
-        {{-- Profile, Role, and Status --}}
+        {{-- Profil, peran, dan status --}}
         <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
             <h2 class="text-lg font-bold text-slate-900 border-b border-slate-200 pb-3">
                 Profil &amp; Hak Akses
@@ -165,7 +167,7 @@
             </form>
         </section>
 
-        {{-- Reset Password Section --}}
+        {{-- Bagian reset password --}}
         <section id="reset-password" class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
             <h2 class="text-lg font-bold text-slate-900 border-b border-slate-200 pb-3">
                 Reset Password Akun

@@ -52,6 +52,7 @@ class SaleService
                 ->active()
                 ->whereIn('id', $productIds)
                 ->orderBy('id')
+                ->sharedLock()
                 ->get()
                 ->keyBy('id');
 
@@ -161,10 +162,12 @@ class SaleService
             ]);
         }
 
-        $cleanReference = $this->normalizeOptionalReference($referenceNumber);
+        $cleanReference = $normalizedMethod === 'qris'
+            ? $this->normalizeOptionalReference($referenceNumber)
+            : null;
 
         return DB::transaction(function () use ($sale, $normalizedMethod, $amountPaid, $cleanReference, $actor): Sale {
-            // Lock CashShift before Sale so lock order matches ShiftService::close (CashShift -> Sale -> Payment).
+            // Kunci CashShift sebelum Sale agar urutan lock konsisten.
             $lockedShift = null;
             if ($sale->cash_shift_id !== null) {
                 $lockedShift = CashShift::query()
@@ -382,6 +385,10 @@ class SaleService
         $cleanReason = $this->requireReason($reason);
 
         return DB::transaction(function () use ($sale, $cleanReason, $admin): Sale {
+            $lockedShift = $sale->cash_shift_id !== null
+                ? CashShift::query()->whereKey($sale->cash_shift_id)->lockForUpdate()->first()
+                : null;
+
             $lockedSale = Sale::query()
                 ->whereKey($sale->id)
                 ->lockForUpdate()
@@ -418,6 +425,27 @@ class SaleService
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
+
+            $projectedStock = [];
+            foreach ($lockedProducts as $productId => $lockedProduct) {
+                $projectedStock[$productId] = (int) $lockedProduct->stock;
+            }
+
+            foreach ($saleItems as $item) {
+                $product = $lockedProducts->get($item->product_id);
+                if ($product === null) {
+                    continue;
+                }
+
+                $currentProjected = $projectedStock[$product->id] ?? 0;
+                if ($item->quantity > self::MAX_INT_VALUE - $currentProjected) {
+                    throw ValidationException::withMessages([
+                        'stock' => "Pengembalian stok untuk {$item->product_name} melebihi batas maksimum stok sistem.",
+                    ]);
+                }
+
+                $projectedStock[$product->id] = $currentProjected + $item->quantity;
+            }
 
             $movementReason = mb_substr($cleanReason, 0, 100);
 
@@ -460,8 +488,7 @@ class SaleService
                 ]);
             }
 
-            $isFromClosedShift = $lockedSale->cash_shift_id !== null
-                && CashShift::query()->whereKey($lockedSale->cash_shift_id)->value('status') === 'closed';
+            $isFromClosedShift = $lockedShift !== null && ! $lockedShift->isOpen();
 
             $postShiftNote = $isFromClosedShift
                 ? " (pengembalian dana pasca-shift di luar laci kasir aktif; shift #{$lockedSale->cash_shift_id} tetap tertutup dan tidak diubah)"

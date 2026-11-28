@@ -14,6 +14,7 @@ use App\Services\ShiftService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -31,11 +32,11 @@ class CashShiftTest extends TestCase
             'name' => 'Budi Admin',
         ]);
 
-        // Guests cannot access shift routes
+        // Tamu tidak bisa mengakses route shift
         $this->get('/shifts')->assertRedirect('/login');
         $this->post('/shifts/open', ['opening_cash' => 100000])->assertRedirect('/login');
 
-        // Initial page shows Buka Shift form with no em dashes
+        // Halaman awal tampilkan form buka shift tanpa em-dash
         $initialPage = $this->actingAs($kasir)->get('/shifts');
         $initialPage->assertOk()
             ->assertSee('Shift Kasir')
@@ -43,7 +44,7 @@ class CashShiftTest extends TestCase
             ->assertSee('Modal Awal Kas');
         $this->assertStringNotContainsString("\u{2014}", $initialPage->getContent());
 
-        // Validation rejects negative and out-of-range opening cash
+        // Tolak modal awal negatif atau di luar batas
         $this->actingAs($kasir)
             ->from('/shifts')
             ->post('/shifts/open', ['opening_cash' => -5000])
@@ -58,7 +59,7 @@ class CashShiftTest extends TestCase
 
         $this->assertSame(0, CashShift::count());
 
-        // Opening cash of Rp 0 is allowed
+        // Modal awal Rp 0 diperbolehkan
         $openResponse = $this->actingAs($kasir)
             ->from('/shifts')
             ->post('/shifts/open', [
@@ -77,7 +78,7 @@ class CashShiftTest extends TestCase
         $this->assertNull($shift->closed_at);
         $this->assertSame($shift->id, app(ShiftService::class)->getActiveShift($kasir)?->id);
 
-        // PostgreSQL partial unique index cash_shifts_one_open_per_user blocks raw duplicate open rows
+        // Indeks unik parsial blokir duplikat shift terbuka per pengguna
         try {
             DB::transaction(function () use ($kasir): void {
                 CashShift::create([
@@ -97,14 +98,14 @@ class CashShiftTest extends TestCase
             'activity' => 'shift_opened',
         ]);
 
-        // Active shift badge updates in shell
+        // Lencana shift aktif tampil di shell aplikasi
         $activePage = $this->actingAs($kasir)->get('/shifts');
         $activePage->assertOk()
             ->assertSee('Shift Aktif')
             ->assertSee('Kas Seharusnya di Laci');
         $this->assertStringNotContainsString("\u{2014}", $activePage->getContent());
 
-        // Second concurrent open for the same user is rejected via HTTP and service
+        // Buka shift kedua untuk pengguna sama ditolak lewat HTTP dan service
         $this->actingAs($kasir)
             ->from('/shifts')
             ->post('/shifts/open', ['opening_cash' => 100000])
@@ -120,7 +121,7 @@ class CashShiftTest extends TestCase
 
         $this->assertSame(1, CashShift::query()->where('user_id', $kasir->id)->where('status', 'open')->count());
 
-        // Another user can still open their own shift concurrently
+        // Pengguna lain tetap bisa membuka shift secara bersamaan
         $adminShift = app(ShiftService::class)->open($admin, 200000, 'Shift admin');
         $this->assertTrue($adminShift->isOpen());
         $this->assertSame(2, CashShift::query()->where('status', 'open')->count());
@@ -164,7 +165,7 @@ class CashShiftTest extends TestCase
             'payment_status' => 'pending',
         ]);
 
-        // Page surfaces blocking pending warning, invoice number, and bulk cancel modal trigger
+        // Halaman tampilkan peringatan pending, nomor faktur, dan tombol modal batal masal
         $page = $this->actingAs($kasir)->get('/shifts');
         $page->assertOk()
             ->assertSee('INV-20261119-0002')
@@ -172,7 +173,7 @@ class CashShiftTest extends TestCase
             ->assertSee('role="dialog"', false)
             ->assertSee('keydown.escape', false);
 
-        // HTTP close without cancel_pending is hard-blocked
+        // Tutup shift lewat HTTP tanpa cancel_pending diblokir
         $this->actingAs($kasir)
             ->from('/shifts')
             ->post(route('shifts.close', $shift), [
@@ -182,7 +183,7 @@ class CashShiftTest extends TestCase
             ->assertRedirect('/shifts')
             ->assertSessionHasErrors('pending_sales');
 
-        // Direct service close with cancelPending = false is hard-blocked
+        // Tutup shift lewat service dengan cancelPending false diblokir
         try {
             app(ShiftService::class)->close($shift, 120000, 'Coba tutup', false, $kasir);
             $this->fail('Expected ValidationException when closing shift with pending sales.');
@@ -218,8 +219,7 @@ class CashShiftTest extends TestCase
 
         $shift = app(ShiftService::class)->open($kasir, 150000, 'Modal pagi');
 
-        // Completed cash paid sale: total_amount 25000, customer tendered 50000 with 25000 change.
-        // Expected cash must add total_amount (25000), not tendered amount_paid (50000).
+        // Perkiraan kas menambah total transaksi tunai bukan nominal uang diterima.
         $cashSale = Sale::create([
             'invoice_number' => 'INV-20261119-1001',
             'user_id' => $kasir->id,
@@ -237,7 +237,7 @@ class CashShiftTest extends TestCase
             'paid_at' => now(),
         ]);
 
-        // Completed QRIS paid sale: excluded from expected_cash drawer total
+        // Transaksi QRIS lunas tidak masuk perkiraan kas tunai laci
         $qrisSale = Sale::create([
             'invoice_number' => 'INV-20261119-1002',
             'user_id' => $kasir->id,
@@ -255,7 +255,7 @@ class CashShiftTest extends TestCase
             'paid_at' => now(),
         ]);
 
-        // Cancelled cash sale: excluded from expected_cash
+        // Transaksi tunai batal tidak masuk perkiraan kas tunai
         $cancelledSale = Sale::create([
             'invoice_number' => 'INV-20261119-1003',
             'user_id' => $kasir->id,
@@ -276,7 +276,7 @@ class CashShiftTest extends TestCase
             'paid_at' => now(),
         ]);
 
-        // Two pending sales referencing product stock
+        // Dua transaksi pending yang memakai produk terkait
         $pendingOne = Sale::create([
             'invoice_number' => 'INV-20261119-1004',
             'user_id' => $kasir->id,
@@ -325,7 +325,7 @@ class CashShiftTest extends TestCase
             'payment_status' => 'pending',
         ]);
 
-        // Verify ShiftService::summarize()
+        // Cek hasil ringkasan ShiftService
         $summary = app(ShiftService::class)->summarize($shift);
         $this->assertEquals(150000.0, $summary['opening_cash']);
         $this->assertEquals(25000.0, $summary['cash_sales_total']);
@@ -336,7 +336,7 @@ class CashShiftTest extends TestCase
         $this->assertTrue($summary['pending_sales']->first()->relationLoaded('payment'));
         $this->assertTrue($summary['pending_sales']->first()->relationLoaded('user'));
 
-        // Execute bulk-cancel-pending-and-close with physical closing_cash 170000 (difference -5000)
+        // Batalkan semua pending dan tutup shift dengan kas fisik 170000
         $response = $this->actingAs($kasir)
             ->from('/shifts')
             ->post(route('shifts.close', $shift), [
@@ -358,7 +358,7 @@ class CashShiftTest extends TestCase
         $this->assertStringContainsString('Modal pagi', (string) $shift->notes);
         $this->assertStringContainsString('Kurang Rp 5.000 di laci', (string) $shift->notes);
 
-        // Both pending sales are cancelled and payments marked failed
+        // Semua transaksi pending dibatalkan dan pembayaran ditandai gagal
         foreach ([$pendingOne->fresh('payment'), $pendingTwo->fresh('payment')] as $cancelledPending) {
             $this->assertSame('cancelled', $cancelledPending->status);
             $this->assertSame($kasir->id, $cancelledPending->cancelled_by);
@@ -367,11 +367,11 @@ class CashShiftTest extends TestCase
             $this->assertSame('failed', $cancelledPending->payment->payment_status);
         }
 
-        // Completed sales remain completed and paid
+        // Transaksi selesai tetap berstatus completed dan paid
         $this->assertSame('completed', $cashSale->fresh()->status);
         $this->assertSame('paid', $cashSale->payment->fresh()->payment_status);
 
-        // Stock and stock_movements were NEVER touched
+        // Stok dan mutasi stok tidak berubah sama sekali
         $this->assertSame(20, $product->fresh()->stock);
         $this->assertSame(0, StockMovement::count());
 
@@ -384,7 +384,7 @@ class CashShiftTest extends TestCase
             DB::table('activity_logs')->where('user_id', $kasir->id)->where('activity', 'sale_cancelled')->count()
         );
 
-        // Closing an already closed shift is rejected
+        // Menutup shift yang sudah tertutup ditolak
         $this->actingAs($kasir)
             ->from('/shifts')
             ->post(route('shifts.close', $shift), [
@@ -394,7 +394,7 @@ class CashShiftTest extends TestCase
             ->assertRedirect('/shifts')
             ->assertSessionHasErrors('shift');
 
-        // User can open a new shift after clean closure
+        // Pengguna bisa membuka shift baru setelah penutupan bersih
         $nextShift = app(ShiftService::class)->open($kasir, 50000);
         $this->assertTrue($nextShift->isOpen());
     }
@@ -408,23 +408,23 @@ class CashShiftTest extends TestCase
         $shiftA = app(ShiftService::class)->open($kasirA, 100000, 'Catatan Rahasia Alpha');
         $shiftB = app(ShiftService::class)->open($kasirB, 250000, 'Catatan Rahasia Beta');
 
-        // Kasir A sees own shift on /shifts and does NOT see Kasir B's shift
+        // Kasir A hanya melihat shift miliknya bukan milik Kasir B
         $kasirAPage = $this->actingAs($kasirA)->get('/shifts');
         $kasirAPage->assertOk()
             ->assertSee('Catatan Rahasia Alpha')
             ->assertDontSee('Kasir Beta')
             ->assertDontSee('Catatan Rahasia Beta');
 
-        // Kasir A can view own shift detail, but gets 403 on Kasir B's shift
+        // Kasir A bisa lihat detail shift sendiri namun ditolak 403 untuk Kasir B
         $this->actingAs($kasirA)->get(route('shifts.show', $shiftA))->assertOk();
         $this->actingAs($kasirA)->get(route('shifts.show', $shiftB))->assertForbidden();
 
-        // Kasir A gets 403 trying to close Kasir B's shift (even with empty or valid payload)
+        // Kasir A ditolak 403 saat mencoba menutup shift Kasir B
         $this->actingAs($kasirA)->post(route('shifts.close', $shiftB), [])->assertForbidden();
         $this->actingAs($kasirA)->post(route('shifts.close', $shiftB), ['closing_cash' => 250000])->assertForbidden();
         $this->assertSame('open', $shiftB->fresh()->status);
 
-        // Admin sees all shifts in /shifts and can filter by user_id and status
+        // Admin melihat semua shift dan bisa memfilter user_id maupun status
         $adminPage = $this->actingAs($admin)->get('/shifts');
         $adminPage->assertOk()
             ->assertSee('Kasir Alpha')
@@ -435,10 +435,10 @@ class CashShiftTest extends TestCase
             ->assertSee('Kasir Beta')
             ->assertDontSee('Catatan Rahasia Alpha');
 
-        // Malformed query params never trigger 500
+        // Parameter query tidak valid tidak memicu error 500
         $this->actingAs($admin)->get('/shifts?status[]=invalid&user_id[]=invalid')->assertOk();
 
-        // Admin can view and close Kasir B's shift cleanly
+        // Admin bisa melihat dan menutup shift milik Kasir B
         $this->actingAs($admin)->get(route('shifts.show', $shiftB))
             ->assertOk()
             ->assertSee('Kasir Beta');
@@ -510,5 +510,162 @@ class CashShiftTest extends TestCase
             count($queries),
             'Expected bounded query count on /shifts without N+1 queries, got '.count($queries)
         );
+    }
+
+    public function test_shift_detail_displays_transaction_totals_and_scoped_transaction_history(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $kasirA = User::factory()->create(['role' => 'kasir', 'name' => 'Kasir Satu']);
+        $kasirB = User::factory()->create(['role' => 'kasir', 'name' => 'Kasir Dua']);
+
+        $shiftA = app(ShiftService::class)->open($kasirA, 100000);
+        $shiftB = app(ShiftService::class)->open($kasirB, 50000);
+
+        $saleCash = Sale::create([
+            'invoice_number' => 'INV-20261126-1001',
+            'user_id' => $kasirA->id,
+            'cash_shift_id' => $shiftA->id,
+            'transaction_date' => now()->subMinutes(15),
+            'total_amount' => 30000,
+            'status' => 'completed',
+        ]);
+        Payment::create([
+            'sale_id' => $saleCash->id,
+            'method' => 'cash',
+            'amount_paid' => 50000,
+            'change_amount' => 20000,
+            'payment_status' => 'paid',
+            'paid_at' => now()->subMinutes(14),
+        ]);
+
+        $saleQris = Sale::create([
+            'invoice_number' => 'INV-20261126-1002',
+            'user_id' => $kasirA->id,
+            'cash_shift_id' => $shiftA->id,
+            'transaction_date' => now()->subMinutes(10),
+            'total_amount' => 45000,
+            'status' => 'completed',
+        ]);
+        Payment::create([
+            'sale_id' => $saleQris->id,
+            'method' => 'qris',
+            'amount_paid' => 45000,
+            'change_amount' => 0,
+            'payment_status' => 'paid',
+            'paid_at' => now()->subMinutes(9),
+        ]);
+
+        $saleCancelled = Sale::create([
+            'invoice_number' => 'INV-20261126-1003',
+            'user_id' => $kasirA->id,
+            'cash_shift_id' => $shiftA->id,
+            'transaction_date' => now()->subMinutes(5),
+            'total_amount' => 15000,
+            'status' => 'cancelled',
+            'cancelled_by' => $kasirA->id,
+            'cancelled_at' => now()->subMinutes(4),
+            'cancellation_reason' => 'Pembeli batal',
+        ]);
+        Payment::create([
+            'sale_id' => $saleCancelled->id,
+            'method' => 'cash',
+            'amount_paid' => 0,
+            'change_amount' => 0,
+            'payment_status' => 'failed',
+        ]);
+
+        $salePending = Sale::create([
+            'invoice_number' => 'INV-20261126-1004',
+            'user_id' => $kasirA->id,
+            'cash_shift_id' => $shiftA->id,
+            'transaction_date' => now()->subMinutes(2),
+            'total_amount' => 20000,
+            'status' => 'pending',
+        ]);
+        Payment::create([
+            'sale_id' => $salePending->id,
+            'method' => 'qris',
+            'amount_paid' => 0,
+            'change_amount' => 0,
+            'payment_status' => 'pending',
+        ]);
+
+        $otherShiftSale = Sale::create([
+            'invoice_number' => 'INV-20261126-9999',
+            'user_id' => $kasirB->id,
+            'cash_shift_id' => $shiftB->id,
+            'transaction_date' => now(),
+            'total_amount' => 99000,
+            'status' => 'completed',
+        ]);
+        Payment::create([
+            'sale_id' => $otherShiftSale->id,
+            'method' => 'cash',
+            'amount_paid' => 100000,
+            'change_amount' => 1000,
+            'payment_status' => 'paid',
+            'paid_at' => now(),
+        ]);
+
+        // Ringkasan service tetap hitung kas yang sama ditambah rincian jumlah transaksi
+        $summaryA = app(ShiftService::class)->summarize($shiftA);
+        $this->assertEquals(100000.0, $summaryA['opening_cash']);
+        $this->assertEquals(30000.0, $summaryA['cash_sales_total']);
+        $this->assertEquals(45000.0, $summaryA['qris_sales_total']);
+        $this->assertEquals(130000.0, $summaryA['expected_cash']);
+        $this->assertSame(4, $summaryA['total_transactions_count']);
+        $this->assertSame(2, $summaryA['completed_count']);
+        $this->assertEquals(75000.0, $summaryA['completed_total']);
+        $this->assertSame(1, $summaryA['cancelled_count']);
+        $this->assertEquals(15000.0, $summaryA['cancelled_total']);
+        $this->assertSame(1, $summaryA['pending_count']);
+
+        // Halaman /shifts tampilkan ringkasan jumlah transaksi tanpa tabel riwayat transaksi shift (Opsi 2)
+        $indexHtml = $this->actingAs($kasirA)->get('/shifts')->assertOk()->getContent();
+        $this->assertStringContainsString('4 transaksi', $indexHtml);
+        $this->assertStringContainsString('2 transaksi', $indexHtml);
+        $this->assertStringContainsString('1 transaksi', $indexHtml);
+        $this->assertStringNotContainsString("Riwayat Transaksi Shift #{$shiftA->id}", $indexHtml);
+
+        // Halaman detail shift tampilkan tabel riwayat transaksi khusus shift tersebut
+        $detailPage = $this->actingAs($kasirA)->get(route('shifts.show', $shiftA))->assertOk();
+        $detailHtml = $detailPage->getContent();
+        $this->assertStringContainsString("Riwayat Transaksi Shift #{$shiftA->id}", $detailHtml);
+        $this->assertStringContainsString('INV-20261126-1001', $detailHtml);
+        $this->assertStringContainsString('INV-20261126-1002', $detailHtml);
+        $this->assertStringContainsString('INV-20261126-1003', $detailHtml);
+        $this->assertStringContainsString('INV-20261126-1004', $detailHtml);
+        $this->assertStringContainsString(route('transactions.show', $saleCash), $detailHtml);
+        $this->assertStringNotContainsString('INV-20261126-9999', $detailHtml);
+        $this->assertStringNotContainsString("\u{2014}", $detailHtml);
+
+        // Filter riwayat transaksi di halaman detail shift berjalan akurat
+        $cancelledFilterHtml = $this->actingAs($kasirA)
+            ->get(route('shifts.show', ['cashShift' => $shiftA, 'tx_status' => 'cancelled']))
+            ->assertOk()
+            ->getContent();
+        $cancelledTxSection = Str::between($cancelledFilterHtml, "Riwayat Transaksi Shift #{$shiftA->id}", 'Riwayat Shift Kasir');
+        $this->assertStringContainsString('INV-20261126-1003', $cancelledTxSection);
+        $this->assertStringNotContainsString('INV-20261126-1001', $cancelledTxSection);
+        $this->assertStringNotContainsString('INV-20261126-1002', $cancelledTxSection);
+        $this->assertStringNotContainsString('INV-20261126-1004', $cancelledTxSection);
+
+        $qrisSearchHtml = $this->actingAs($admin)
+            ->get(route('shifts.show', ['cashShift' => $shiftA, 'tx_method' => 'qris', 'tx_search' => '1002']))
+            ->assertOk()
+            ->getContent();
+        $qrisTxSection = Str::between($qrisSearchHtml, "Riwayat Transaksi Shift #{$shiftA->id}", 'Riwayat Shift Kasir');
+        $this->assertStringContainsString('INV-20261126-1002', $qrisTxSection);
+        $this->assertStringNotContainsString('INV-20261126-1001', $qrisTxSection);
+        $this->assertStringNotContainsString('INV-20261126-1003', $qrisTxSection);
+        $this->assertStringNotContainsString('INV-20261126-1004', $qrisTxSection);
+
+        // Parameter filter transaksi berbentuk array tidak memicu error 500
+        $this->actingAs($admin)
+            ->get(route('shifts.show', $shiftA).'?tx_status[]=bad&tx_method[]=bad&tx_search[]=bad')
+            ->assertOk();
+
+        // Kasir A tetap ditolak 403 saat membuka detail shift Kasir B
+        $this->actingAs($kasirA)->get(route('shifts.show', $shiftB))->assertForbidden();
     }
 }

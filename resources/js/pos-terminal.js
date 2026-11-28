@@ -35,8 +35,18 @@ async function requestJson(url, { method = 'GET', body = null, fallbackError = '
 
     const data = await response.json().catch(() => null);
     if (!response.ok) {
+        if (response.status === 401 || response.status === 419) {
+            return {
+                ok: false,
+                status: response.status,
+                data,
+                error: 'Sesi Anda telah berakhir. Muat ulang halaman untuk masuk kembali.',
+            };
+        }
+
         return {
             ok: false,
+            status: response.status,
             data,
             error: extractErrorMessage(data, fallbackError),
         };
@@ -44,6 +54,7 @@ async function requestJson(url, { method = 'GET', body = null, fallbackError = '
 
     return {
         ok: true,
+        status: response.status,
         data: data || {},
         error: '',
     };
@@ -80,6 +91,8 @@ export function createPosTerminal(config = {}) {
         referenceNumber: '',
         paymentLoading: false,
         paymentError: '',
+        qrisZoomModalOpen: false,
+        qrisZoomTriggerEl: null,
 
         cancelModalOpen: false,
         cancelTargetSale: null,
@@ -209,15 +222,69 @@ export function createPosTerminal(config = {}) {
         incrementQty(item) {
             this.checkoutError = '';
             const latest = this.products.find((p) => p.id === item.product_id);
-            const maxStock = latest ? Number(latest.stock) : Number(item.stock);
+            if (!latest || Number(latest.stock) <= 0) {
+                this.checkoutError = `Stok ${item.name} sudah tidak tersedia atau produk dinonaktifkan.`;
+                this.reconcileCartWithProducts();
+                return;
+            }
+
+            const maxStock = Number(latest.stock);
+            item.name = latest.name;
+            item.unit = latest.unit;
+            item.selling_price = Number(latest.selling_price);
 
             if (item.quantity >= maxStock) {
+                item.stock = maxStock;
                 this.checkoutError = `Stok ${item.name} tersedia maksimal ${maxStock} ${item.unit}.`;
                 return;
             }
 
             item.quantity += 1;
             item.stock = maxStock;
+        },
+
+        reconcileCartWithProducts() {
+            if (!Array.isArray(this.cart) || this.cart.length === 0) {
+                return;
+            }
+
+            const byId = new Map(this.products.map((product) => [product.id, product]));
+            const nextCart = [];
+            const notices = [];
+
+            for (const item of this.cart) {
+                const latest = byId.get(item.product_id);
+                if (!latest || Number(latest.stock) <= 0) {
+                    notices.push(`${item.name} dihapus (tidak aktif / stok habis)`);
+                    continue;
+                }
+
+                const latestStock = Number(latest.stock);
+                const latestPrice = Number(latest.selling_price);
+                let nextQty = Number(item.quantity) || 1;
+                if (nextQty > latestStock) {
+                    nextQty = latestStock;
+                    notices.push(`jumlah ${latest.name} disesuaikan ke stok tersedia (${latestStock} ${latest.unit})`);
+                }
+                if (Math.abs(latestPrice - Number(item.selling_price)) > 0.001) {
+                    notices.push(`harga ${latest.name} diperbarui ke ${this.formatRupiah(latestPrice)}`);
+                }
+
+                nextCart.push({
+                    product_id: latest.id,
+                    code: latest.code,
+                    name: latest.name,
+                    unit: latest.unit,
+                    selling_price: latestPrice,
+                    stock: latestStock,
+                    quantity: nextQty,
+                });
+            }
+
+            this.cart = nextCart;
+            if (notices.length > 0) {
+                this.checkoutError = 'Keranjang disinkronkan: ' + notices.join('; ') + '.';
+            }
         },
 
         decrementQty(item) {
@@ -258,6 +325,7 @@ export function createPosTerminal(config = {}) {
                 }
 
                 this.products = Array.isArray(result.data.products) ? result.data.products : [];
+                this.reconcileCartWithProducts();
             } catch {
                 this.productsError = 'Koneksi gagal saat memuat katalog produk.';
             } finally {
@@ -319,6 +387,9 @@ export function createPosTerminal(config = {}) {
 
                 if (!result.ok) {
                     this.checkoutError = result.error;
+                    if (result.data?.errors?.shift) {
+                        this.hasOpenShift = false;
+                    }
                     return;
                 }
 
@@ -343,8 +414,9 @@ export function createPosTerminal(config = {}) {
             this.lastTriggerEl = triggerEl || document.activeElement;
             this.openShiftModalOpen = true;
             this.$nextTick(() => {
-                if (this.$refs.shiftOpeningCashInput) {
-                    this.$refs.shiftOpeningCashInput.focus();
+                const input = this.$refs.shiftOpeningCashInput || document.getElementById('pos-opening-cash');
+                if (input && typeof input.focus === 'function') {
+                    input.focus();
                 }
             });
         },
@@ -364,6 +436,8 @@ export function createPosTerminal(config = {}) {
             this.amountPaidInput = '';
             this.referenceNumber = '';
             this.paymentError = '';
+            this.qrisZoomModalOpen = false;
+            this.qrisZoomTriggerEl = null;
             this.paymentModalOpen = true;
 
             this.$nextTick(() => {
@@ -377,10 +451,35 @@ export function createPosTerminal(config = {}) {
 
         closePaymentModal() {
             const wasOpen = this.paymentModalOpen;
+            this.qrisZoomModalOpen = false;
+            this.qrisZoomTriggerEl = null;
             this.paymentModalOpen = false;
             this.paymentError = '';
             if (wasOpen && this.lastTriggerEl && typeof this.lastTriggerEl.focus === 'function') {
                 this.$nextTick(() => this.lastTriggerEl.focus());
+            }
+        },
+
+        openQrisZoomModal(triggerEl = null) {
+            if (!this.qrisImageUrl || !this.paymentModalOpen || this.paymentMethod !== 'qris') {
+                return;
+            }
+            this.qrisZoomTriggerEl = triggerEl || document.activeElement;
+            this.qrisZoomModalOpen = true;
+            this.$nextTick(() => {
+                if (this.$refs.qrisZoomCloseBtn) {
+                    this.$refs.qrisZoomCloseBtn.focus();
+                }
+            });
+        },
+
+        closeQrisZoomModal() {
+            const wasOpen = this.qrisZoomModalOpen;
+            this.qrisZoomModalOpen = false;
+            const trigger = this.qrisZoomTriggerEl;
+            this.qrisZoomTriggerEl = null;
+            if (wasOpen && trigger && typeof trigger.focus === 'function') {
+                this.$nextTick(() => trigger.focus());
             }
         },
 
@@ -431,7 +530,7 @@ export function createPosTerminal(config = {}) {
         },
 
         setQuickCash(amount) {
-            this.amountPaidInput = String(amount);
+            this.amountPaidInput = String(amount + (this.parsedAmountPaid() || 0));
         },
 
         confirmPaymentUrl(saleId) {
@@ -469,11 +568,14 @@ export function createPosTerminal(config = {}) {
                 if (!result.ok) {
                     this.paymentError = result.error;
                     this.refreshProducts();
+                    this.refreshPending();
                     return;
                 }
 
                 const data = result.data;
                 this.pendingSales = this.pendingSales.filter((entry) => entry.id !== this.activePendingSale.id);
+                this.qrisZoomModalOpen = false;
+                this.qrisZoomTriggerEl = null;
                 this.paymentModalOpen = false;
                 this.activePendingSale = null;
                 this.lastConfirmedPayload = data;
@@ -508,6 +610,8 @@ export function createPosTerminal(config = {}) {
             this.cancelTargetSale = sale;
             this.cancelReason = '';
             this.cancelError = '';
+            this.qrisZoomModalOpen = false;
+            this.qrisZoomTriggerEl = null;
             this.paymentModalOpen = false;
             this.cancelModalOpen = true;
 
@@ -552,6 +656,7 @@ export function createPosTerminal(config = {}) {
 
                 if (!result.ok) {
                     this.cancelError = result.error;
+                    this.refreshPending();
                     return;
                 }
 
@@ -579,27 +684,44 @@ export function createPosTerminal(config = {}) {
         },
 
         async runAutoPrint(payload) {
+            const targetSaleId = payload?.sale?.id ?? null;
+            const isSameConfirmedSale = () => (
+                this.successModalOpen
+                && this.lastConfirmedPayload !== null
+                && (this.lastConfirmedPayload?.sale?.id ?? null) === targetSaleId
+            );
+
             if (!window.KamartPrinter || typeof window.KamartPrinter.printReceipt !== 'function') {
-                this.printNoticeStatus = 'unconnected';
-                this.printNoticeMessage = 'Pembayaran berhasil, namun printer thermal belum terhubung.';
+                if (isSameConfirmedSale()) {
+                    this.printNoticeStatus = 'unconnected';
+                    this.printNoticeMessage = 'Pembayaran berhasil, namun printer thermal belum terhubung.';
+                }
                 return;
             }
 
+            this.printBusy = true;
             this.printNoticeStatus = 'printing';
             this.printNoticeMessage = 'Mengirim struk ke printer...';
             try {
                 const res = await window.KamartPrinter.printReceipt(payload);
+                if (!isSameConfirmedSale()) {
+                    return;
+                }
                 if (res && res.printed) {
                     this.printNoticeStatus = 'printed';
                     this.printNoticeMessage = `Struk dikirim ke printer (mode ${res.mode}).`;
                     this.printConnectChooserOpen = false;
                 } else {
                     this.printNoticeStatus = 'unconnected';
-                    this.printNoticeMessage = 'Pembayaran berhasil, namun printer thermal belum terhubung.';
+                    this.printNoticeMessage = res?.reason || 'Pembayaran berhasil, namun printer thermal belum terhubung.';
                 }
             } catch (error) {
-                this.printNoticeStatus = 'unconnected';
-                this.printNoticeMessage = error?.message || 'Pembayaran berhasil, namun printer thermal belum terhubung.';
+                if (isSameConfirmedSale()) {
+                    this.printNoticeStatus = 'unconnected';
+                    this.printNoticeMessage = error?.message || 'Pembayaran berhasil, namun printer thermal belum terhubung.';
+                }
+            } finally {
+                this.printBusy = false;
             }
         },
 
@@ -633,15 +755,31 @@ export function createPosTerminal(config = {}) {
             this.printViaSystemDialog();
         },
 
-        printViaSystemDialog() {
-            if (!this.lastConfirmedPayload) {
+        async printViaSystemDialog() {
+            if (!this.lastConfirmedPayload || this.printBusy) {
                 return;
             }
             const printUrl = this.lastConfirmedPayload.print_url || this.lastConfirmedPayload.receipt_url;
             if (window.KamartPrinter && typeof window.KamartPrinter.printViaSystemDialog === 'function' && this.lastConfirmedPayload.print_url) {
-                window.KamartPrinter.printViaSystemDialog(this.lastConfirmedPayload.print_url);
-                this.printNoticeStatus = 'printed';
-                this.printNoticeMessage = 'Dialog cetak sistem operasi dibuka.';
+                this.printBusy = true;
+                this.printActionError = '';
+                this.printNoticeStatus = 'printing';
+                this.printNoticeMessage = 'Membuka dialog cetak sistem operasi...';
+                try {
+                    const res = await window.KamartPrinter.printViaSystemDialog(this.lastConfirmedPayload.print_url);
+                    if (res && res.printed) {
+                        this.printNoticeStatus = 'printed';
+                        this.printNoticeMessage = 'Dialog cetak sistem operasi dibuka.';
+                    } else {
+                        this.printNoticeStatus = 'unconnected';
+                        this.printNoticeMessage = res?.reason || 'Dialog cetak sistem gagal dibuka.';
+                    }
+                } catch (error) {
+                    this.printNoticeStatus = 'unconnected';
+                    this.printNoticeMessage = error?.message || 'Dialog cetak sistem gagal dibuka.';
+                } finally {
+                    this.printBusy = false;
+                }
                 return;
             }
             if (printUrl) {
@@ -677,6 +815,10 @@ export function createPosTerminal(config = {}) {
         },
 
         handleEscape() {
+            if (this.qrisZoomModalOpen) {
+                this.closeQrisZoomModal();
+                return;
+            }
             if (this.cancelModalOpen) {
                 this.closeCancelModal();
                 return;

@@ -14,7 +14,12 @@ class ReportController extends Controller
 {
     public function index(Request $request, ReportService $reportService): View
     {
-        $report = $reportService->build($this->extractFilters($request));
+        $filters = array_merge($this->extractFilters($request), [
+            'top_page' => $request->query('top_page'),
+            'tx_page' => $request->query('tx_page'),
+        ]);
+
+        $report = $reportService->build($filters, true, 10);
         $cashiers = User::query()->orderBy('name')->get(['id', 'name', 'role']);
 
         return view('reports.index', [

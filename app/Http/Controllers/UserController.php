@@ -7,6 +7,8 @@ use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -82,26 +84,30 @@ class UserController extends Controller
         $data = $request->validated();
         $isActive = $request->has('is_active') ? $request->boolean('is_active') : true;
 
-        $created = DB::transaction(function () use ($request, $data, $isActive): User {
-            $user = User::create([
-                'name' => (string) $data['name'],
-                'username' => (string) $data['username'],
-                'email' => $data['email'] ?? null,
-                'role' => (string) $data['role'],
-                'is_active' => $isActive,
-                'password' => Hash::make((string) $data['password']),
-            ]);
+        try {
+            $created = DB::transaction(function () use ($request, $data, $isActive): User {
+                $user = User::create([
+                    'name' => (string) $data['name'],
+                    'username' => (string) $data['username'],
+                    'email' => $data['email'] ?? null,
+                    'role' => (string) $data['role'],
+                    'is_active' => $isActive,
+                    'password' => Hash::make((string) $data['password']),
+                ]);
 
-            $roleLabel = $user->isAdmin() ? 'Admin' : 'Kasir';
+                $roleLabel = $user->isAdmin() ? 'Admin' : 'Kasir';
 
-            ActivityLogger::log(
-                $request->user(),
-                'user_created',
-                "Menambahkan akun pengguna {$user->name} ({$user->username}) dengan peran {$roleLabel}."
-            );
+                ActivityLogger::log(
+                    $request->user(),
+                    'user_created',
+                    "Menambahkan akun pengguna {$user->name} ({$user->username}) dengan peran {$roleLabel}."
+                );
 
-            return $user;
-        });
+                return $user;
+            });
+        } catch (QueryException $exception) {
+            $this->rethrowUniqueConstraintException($exception);
+        }
 
         return redirect()
             ->route('users.index')
@@ -127,54 +133,64 @@ class UserController extends Controller
     {
         $data = $request->validated();
 
-        $updated = DB::transaction(function () use ($request, $user, $data): User {
-            $activeAdmins = User::query()
-                ->where('role', 'admin')
-                ->where('is_active', true)
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
+        try {
+            $updated = DB::transaction(function () use ($request, $user, $data): User {
+                $activeAdmins = User::query()
+                    ->where('role', 'admin')
+                    ->where('is_active', true)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
 
-            $lockedUser = User::query()
-                ->whereKey($user->id)
-                ->lockForUpdate()
-                ->firstOrFail();
+                $lockedUser = User::query()
+                    ->whereKey($user->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            $newRole = (string) $data['role'];
-            $newIsActive = $request->has('is_active')
-                ? $request->boolean('is_active')
-                : (bool) $lockedUser->is_active;
+                $newRole = (string) $data['role'];
+                $newIsActive = $request->has('is_active')
+                    ? $request->boolean('is_active')
+                    : (bool) $lockedUser->is_active;
 
-            $wasActiveAdmin = $lockedUser->role === 'admin' && (bool) $lockedUser->is_active;
-            $willRemainActiveAdmin = $newRole === 'admin' && $newIsActive;
+                $wasActiveAdmin = $lockedUser->role === 'admin' && (bool) $lockedUser->is_active;
+                $willRemainActiveAdmin = $newRole === 'admin' && $newIsActive;
 
-            if ($wasActiveAdmin && ! $willRemainActiveAdmin && $activeAdmins->count() <= 1) {
-                $errorField = $newRole !== 'admin' ? 'role' : 'is_active';
+                if ($wasActiveAdmin && ! $willRemainActiveAdmin && $activeAdmins->count() <= 1) {
+                    $errorField = $newRole !== 'admin' ? 'role' : 'is_active';
 
-                throw ValidationException::withMessages([
-                    $errorField => 'Admin aktif terakhir tidak dapat dinonaktifkan atau diubah perannya menjadi Kasir.',
+                    throw ValidationException::withMessages([
+                        $errorField => 'Admin aktif terakhir tidak dapat dinonaktifkan atau diubah perannya menjadi Kasir.',
+                    ]);
+                }
+
+                $lockedUser->update([
+                    'name' => (string) $data['name'],
+                    'username' => (string) $data['username'],
+                    'email' => $data['email'] ?? null,
+                    'role' => $newRole,
+                    'is_active' => $newIsActive,
                 ]);
-            }
 
-            $lockedUser->update([
-                'name' => (string) $data['name'],
-                'username' => (string) $data['username'],
-                'email' => $data['email'] ?? null,
-                'role' => $newRole,
-                'is_active' => $newIsActive,
-            ]);
+                $roleLabel = $lockedUser->isAdmin() ? 'Admin' : 'Kasir';
+                $statusLabel = $lockedUser->is_active ? 'Aktif' : 'Nonaktif';
 
-            $roleLabel = $lockedUser->isAdmin() ? 'Admin' : 'Kasir';
-            $statusLabel = $lockedUser->is_active ? 'Aktif' : 'Nonaktif';
+                ActivityLogger::log(
+                    $request->user(),
+                    'user_updated',
+                    "Memperbarui akun pengguna {$lockedUser->name} ({$lockedUser->username}, peran {$roleLabel}, status {$statusLabel})."
+                );
 
-            ActivityLogger::log(
-                $request->user(),
-                'user_updated',
-                "Memperbarui akun pengguna {$lockedUser->name} ({$lockedUser->username}, peran {$roleLabel}, status {$statusLabel})."
-            );
+                return $lockedUser->fresh() ?? $lockedUser;
+            });
+        } catch (QueryException $exception) {
+            $this->rethrowUniqueConstraintException($exception);
+        }
 
-            return $lockedUser->fresh() ?? $lockedUser;
-        });
+        if ($updated->id === $request->user()?->id && ! $updated->isAdmin()) {
+            return redirect()
+                ->route('dashboard')
+                ->with('success', "Data pengguna \"{$updated->name}\" berhasil diperbarui.");
+        }
 
         return redirect()
             ->route('users.index')
@@ -184,8 +200,10 @@ class UserController extends Controller
     public function resetPassword(ResetUserPasswordRequest $request, User $user): RedirectResponse
     {
         $newPassword = (string) $request->validated('password');
+        $currentUserId = $request->user()?->id;
+        $currentSessionId = $request->session()->getId();
 
-        DB::transaction(function () use ($request, $user, $newPassword): void {
+        DB::transaction(function () use ($request, $user, $newPassword, $currentUserId, $currentSessionId): void {
             $lockedUser = User::query()
                 ->whereKey($user->id)
                 ->lockForUpdate()
@@ -194,6 +212,16 @@ class UserController extends Controller
             $lockedUser->update([
                 'password' => Hash::make($newPassword),
             ]);
+
+            if (config('session.driver') === 'database') {
+                DB::table((string) config('session.table', 'sessions'))
+                    ->where('user_id', $lockedUser->id)
+                    ->when(
+                        $lockedUser->id === $currentUserId && $currentSessionId !== '',
+                        fn ($query) => $query->where('id', '!=', $currentSessionId)
+                    )
+                    ->delete();
+            }
 
             ActivityLogger::log(
                 $request->user(),
@@ -205,6 +233,29 @@ class UserController extends Controller
         return redirect()
             ->route('users.edit', $user)
             ->with('success', "Password akun \"{$user->name}\" berhasil direset.");
+    }
+
+    private function rethrowUniqueConstraintException(QueryException $exception): never
+    {
+        $sqlState = (string) ($exception->errorInfo[0] ?? $exception->getCode());
+        if ($exception instanceof UniqueConstraintViolationException || $sqlState === '23505') {
+            $rawDriverMessage = $exception->errorInfo[2] ?? null;
+            $driverMessage = strtolower((string) (is_string($rawDriverMessage) && $rawDriverMessage !== ''
+                ? $rawDriverMessage
+                : ($exception->getPrevious()?->getMessage() ?? '')));
+
+            if (preg_match('/unique constraint "[^"]*email[^"]*"|key \((?:lower\(\(?)?"?email"?/i', $driverMessage) === 1) {
+                throw ValidationException::withMessages([
+                    'email' => 'Email sudah digunakan oleh akun lain.',
+                ]);
+            }
+
+            throw ValidationException::withMessages([
+                'username' => 'Username sudah digunakan oleh akun lain.',
+            ]);
+        }
+
+        throw $exception;
     }
 
     private function safeQueryString(Request $request, string $key): string

@@ -1,8 +1,13 @@
 @php
-    $editingOldId = is_numeric(old('_editing_category_id')) ? (int) old('_editing_category_id') : null;
+    $rawEditingOldId = old('_editing_category_id');
+    $editingOldId = is_scalar($rawEditingOldId) && ctype_digit((string) $rawEditingOldId) && (int) $rawEditingOldId > 0 && (int) $rawEditingOldId <= 2147483647
+        ? (int) $rawEditingOldId
+        : null;
     $initialEditingCategory = $editingOldId
         ? $categories->firstWhere('id', $editingOldId)
         : null;
+    $safeOldName = is_scalar(old('name', '')) ? (string) old('name', '') : '';
+    $safeOldDescription = is_scalar(old('description', '')) ? (string) old('description', '') : '';
 @endphp
 
 <x-layouts.app title="Kategori Produk">
@@ -10,10 +15,11 @@
         class="space-y-6"
         x-data="{
             editModalOpen: {{ $editingOldId ? 'true' : 'false' }},
+            validationErrorCategoryId: {{ ($errors->any() && $editingOldId) ? $editingOldId : 'null' }},
             editCategory: {
                 id: {{ $editingOldId ?? 'null' }},
-                name: @js($editingOldId ? old('name', '') : ''),
-                description: @js($editingOldId ? old('description', '') : ''),
+                name: @js($editingOldId ? $safeOldName : ''),
+                description: @js($editingOldId ? $safeOldDescription : ''),
                 action: @js($editingOldId ? route('categories.update', $editingOldId) : ''),
             },
             deleteModalOpen: false,
@@ -29,6 +35,7 @@
 
             openEditModal(category, triggerEl) {
                 this.lastTriggerEl = triggerEl || document.activeElement;
+                this.validationErrorCategoryId = null;
                 this.editCategory = {
                     id: category.id,
                     name: category.name,
@@ -46,6 +53,7 @@
             closeEditModal() {
                 const wasOpen = this.editModalOpen;
                 this.editModalOpen = false;
+                this.validationErrorCategoryId = null;
                 if (wasOpen && this.lastTriggerEl) {
                     this.$nextTick(() => this.lastTriggerEl.focus());
                 }
@@ -133,13 +141,13 @@
                             type="text"
                             maxlength="100"
                             required
-                            value="{{ ! $editingOldId ? old('name') : '' }}"
+                            value="{{ ! $editingOldId ? $safeOldName : '' }}"
                             placeholder="Contoh: Minuman Dingin"
                             @if ($errors->has('name') && ! $editingOldId)
                                 aria-invalid="true"
                                 aria-describedby="create-category-name-error"
                             @endif
-                            class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('name') && ! $editingOldId ? 'border-red-600' : 'border-slate-300' }}"
+                            class="w-full min-h-11 px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('name') && ! $editingOldId ? 'border-red-600' : 'border-slate-300' }}"
                         >
                         @if ($errors->has('name') && ! $editingOldId)
                             <p id="create-category-name-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">
@@ -163,7 +171,7 @@
                                 aria-describedby="create-category-description-error"
                             @endif
                             class="w-full px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('description') && ! $editingOldId ? 'border-red-600' : 'border-slate-300' }}"
-                        >{{ ! $editingOldId ? old('description') : '' }}</textarea>
+                        >{{ ! $editingOldId ? $safeOldDescription : '' }}</textarea>
                         @if ($errors->has('description') && ! $editingOldId)
                             <p id="create-category-description-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">
                                 {{ $errors->first('description') }}
@@ -174,7 +182,7 @@
                     <button
                         type="submit"
                         :disabled="createSubmitting"
-                        class="w-full inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+                        class="w-full inline-flex items-center justify-center min-h-11 px-4 py-2.5 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
                     >
                         <span x-text="createSubmitting ? 'Menyimpan...' : 'Simpan Kategori'">Simpan Kategori</span>
                     </button>
@@ -242,7 +250,7 @@
                         @endif
                     </div>
                 @else
-                    {{-- Desktop Table --}}
+                    {{-- Tabel desktop --}}
                     <div class="hidden md:block overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
@@ -276,14 +284,14 @@
                                                         description: @js($category->description ?? ''),
                                                         action: @js(route('categories.update', $category))
                                                     }, $el)"
-                                                    class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
+                                                    class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
                                                 >
                                                     Ubah
                                                 </button>
 
                                                 @if ($category->products_count > 0)
                                                     <span
-                                                        class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 text-xs font-medium"
+                                                        class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 text-xs font-medium"
                                                         title="Kategori masih digunakan oleh {{ $category->products_count }} produk"
                                                     >
                                                         Dipakai
@@ -296,7 +304,7 @@
                                                             name: @js($category->name),
                                                             action: @js(route('categories.destroy', $category))
                                                         }, $el)"
-                                                        class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold transition-colors"
+                                                        class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold transition-colors"
                                                     >
                                                         Hapus
                                                     </button>
@@ -309,7 +317,7 @@
                         </table>
                     </div>
 
-                    {{-- Mobile Card List --}}
+                    {{-- Daftar kartu mobile --}}
                     <div class="md:hidden divide-y divide-slate-200">
                         @foreach ($categories as $category)
                             <div class="p-4 space-y-3">
@@ -334,13 +342,13 @@
                                             description: @js($category->description ?? ''),
                                             action: @js(route('categories.update', $category))
                                         }, $el)"
-                                        class="flex-1 inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
+                                        class="flex-1 inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
                                     >
                                         Ubah
                                     </button>
 
                                     @if ($category->products_count > 0)
-                                        <span class="flex-1 inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 text-xs font-medium">
+                                        <span class="flex-1 inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 text-xs font-medium">
                                             Masih dipakai produk
                                         </span>
                                     @else
@@ -351,7 +359,7 @@
                                                 name: @js($category->name),
                                                 action: @js(route('categories.destroy', $category))
                                             }, $el)"
-                                            class="flex-1 inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold"
+                                            class="flex-1 inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold"
                                         >
                                             Hapus
                                         </button>
@@ -370,7 +378,7 @@
             </section>
         </div>
 
-        {{-- Edit Category Modal --}}
+        {{-- Modal ubah kategori --}}
         <div
             x-show="editModalOpen"
             x-cloak
@@ -390,14 +398,18 @@
                         type="button"
                         @click="closeEditModal()"
                         aria-label="Tutup dialog ubah kategori"
-                        class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
+                        class="inline-flex items-center justify-center min-w-11 min-h-11 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
                     >
                         <x-lucide-x class="w-5 h-5" aria-hidden="true" />
                     </button>
                 </div>
 
                 @if ($errors->any() && $editingOldId)
-                    <div role="alert" class="mt-4 rounded-xl border border-red-300 bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#991B1B]">
+                    <div
+                        x-show="validationErrorCategoryId !== null && editCategory.id === validationErrorCategoryId"
+                        role="alert"
+                        class="mt-4 rounded-xl border border-red-300 bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#991B1B]"
+                    >
                         {{ $errors->first() }}
                     </div>
                 @endif
@@ -424,14 +436,16 @@
                             maxlength="100"
                             required
                             x-model="editCategory.name"
-                            @if ($errors->has('name') && $editingOldId)
-                                aria-invalid="true"
-                                aria-describedby="edit-category-name-error"
-                            @endif
-                            class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 bg-white {{ $errors->has('name') && $editingOldId ? 'border-red-600' : 'border-slate-300' }}"
+                            :aria-invalid="({{ $errors->has('name') && $editingOldId ? 'true' : 'false' }} && validationErrorCategoryId !== null && editCategory.id === validationErrorCategoryId) ? 'true' : null"
+                            class="w-full min-h-11 px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 bg-white"
+                            :class="({{ $errors->has('name') && $editingOldId ? 'true' : 'false' }} && validationErrorCategoryId !== null && editCategory.id === validationErrorCategoryId) ? 'border-red-600' : 'border-slate-300'"
                         >
                         @if ($errors->has('name') && $editingOldId)
-                            <p id="edit-category-name-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">
+                            <p
+                                id="edit-category-name-error"
+                                x-show="validationErrorCategoryId !== null && editCategory.id === validationErrorCategoryId"
+                                class="mt-1.5 text-xs font-medium text-[#991B1B]"
+                            >
                                 {{ $errors->first('name') }}
                             </p>
                         @endif
@@ -447,14 +461,16 @@
                             rows="3"
                             maxlength="500"
                             x-model="editCategory.description"
-                            @if ($errors->has('description') && $editingOldId)
-                                aria-invalid="true"
-                                aria-describedby="edit-category-description-error"
-                            @endif
-                            class="w-full px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 bg-white {{ $errors->has('description') && $editingOldId ? 'border-red-600' : 'border-slate-300' }}"
+                            :aria-invalid="({{ $errors->has('description') && $editingOldId ? 'true' : 'false' }} && validationErrorCategoryId !== null && editCategory.id === validationErrorCategoryId) ? 'true' : null"
+                            class="w-full px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 bg-white"
+                            :class="({{ $errors->has('description') && $editingOldId ? 'true' : 'false' }} && validationErrorCategoryId !== null && editCategory.id === validationErrorCategoryId) ? 'border-red-600' : 'border-slate-300'"
                         ></textarea>
                         @if ($errors->has('description') && $editingOldId)
-                            <p id="edit-category-description-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">
+                            <p
+                                id="edit-category-description-error"
+                                x-show="validationErrorCategoryId !== null && editCategory.id === validationErrorCategoryId"
+                                class="mt-1.5 text-xs font-medium text-[#991B1B]"
+                            >
                                 {{ $errors->first('description') }}
                             </p>
                         @endif
@@ -464,14 +480,14 @@
                         <button
                             type="button"
                             @click="closeEditModal()"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold"
                         >
                             Batal
                         </button>
                         <button
                             type="submit"
                             :disabled="editSubmitting"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-60 text-white text-sm font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-60 text-white text-sm font-semibold"
                         >
                             <span x-text="editSubmitting ? 'Menyimpan...' : 'Simpan Perubahan'">Simpan Perubahan</span>
                         </button>
@@ -480,7 +496,7 @@
             </div>
         </div>
 
-        {{-- Delete Category Modal --}}
+        {{-- Modal hapus kategori --}}
         <div
             x-show="deleteModalOpen"
             x-cloak
@@ -512,14 +528,14 @@
                         type="button"
                         x-ref="deleteCancelBtn"
                         @click="closeDeleteModal()"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold"
                     >
                         Batal
                     </button>
                     <button
                         type="submit"
                         :disabled="deleteSubmitting"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold"
                     >
                         <span x-text="deleteSubmitting ? 'Menghapus...' : 'Ya, Hapus Kategori'">Ya, Hapus Kategori</span>
                     </button>

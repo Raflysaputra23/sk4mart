@@ -37,7 +37,7 @@
             </div>
         </section>
 
-        {{-- Filter Bar --}}
+        {{-- Bagian filter --}}
         <section aria-label="Filter riwayat transaksi" class="bg-white border border-slate-200 rounded-2xl p-5">
             <form method="GET" action="{{ route('transactions.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
                 <div class="min-w-0 lg:col-span-3">
@@ -152,7 +152,7 @@
             </form>
         </section>
 
-        {{-- Transactions List --}}
+        {{-- Daftar transaksi --}}
         @if ($sales->isEmpty())
             <section class="bg-white border border-slate-200 rounded-2xl p-8 text-center">
                 <h2 class="text-base font-bold text-slate-900">
@@ -183,7 +183,7 @@
             </section>
         @else
             <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-                {{-- Desktop Table --}}
+                {{-- Tabel desktop --}}
                 <div class="hidden md:block overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 text-sm">
                         <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">
@@ -246,7 +246,7 @@
                     </table>
                 </div>
 
-                {{-- Mobile Cards --}}
+                {{-- Kartu mobile --}}
                 <div class="md:hidden divide-y divide-slate-200">
                     @foreach ($sales as $sale)
                         @php

@@ -3,10 +3,14 @@
 namespace App\Services;
 
 use App\Models\Product;
+use App\Models\StockMovement;
 use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
 
@@ -50,6 +54,12 @@ class ProductService
 
                 return $product->fresh('category') ?? $product;
             });
+        } catch (QueryException $exception) {
+            if ($storedPath !== null) {
+                Storage::disk('public')->delete($storedPath);
+            }
+
+            $this->rethrowConstraintAsValidation($exception);
         } catch (Throwable $exception) {
             if ($storedPath !== null) {
                 Storage::disk('public')->delete($storedPath);
@@ -64,9 +74,7 @@ class ProductService
      */
     public function update(Product $product, array $data, ?UploadedFile $image, bool $removeImage, User $actor): Product
     {
-        $oldImage = $product->image;
         $newUploadedPath = null;
-        $nextImage = $oldImage;
 
         if ($image !== null) {
             $putResult = Storage::disk('public')->putFile('products', $image);
@@ -74,34 +82,68 @@ class ProductService
                 throw new RuntimeException('Gagal menyimpan gambar produk.');
             }
             $newUploadedPath = $putResult;
-            $nextImage = $newUploadedPath;
-        } elseif ($removeImage) {
-            $nextImage = null;
         }
 
+        $oldImage = null;
+        $nextImage = null;
+
         try {
-            $updated = DB::transaction(function () use ($product, $data, $nextImage, $actor): Product {
-                $product->update([
-                    'category_id' => array_key_exists('category_id', $data) ? (int) $data['category_id'] : $product->category_id,
-                    'code' => array_key_exists('code', $data) ? trim((string) $data['code']) : $product->code,
-                    'name' => array_key_exists('name', $data) ? trim((string) $data['name']) : $product->name,
+            $updated = DB::transaction(function () use ($product, $data, $newUploadedPath, $removeImage, $actor, &$oldImage, &$nextImage): Product {
+                $locked = Product::query()
+                    ->whereKey($product->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $oldImage = $locked->image;
+                $nextImage = $newUploadedPath !== null
+                    ? $newUploadedPath
+                    : ($removeImage ? null : $oldImage);
+
+                $stockBefore = (int) $locked->stock;
+                $stockAfter = array_key_exists('stock', $data) ? (int) $data['stock'] : $stockBefore;
+
+                $locked->update([
+                    'category_id' => array_key_exists('category_id', $data) ? (int) $data['category_id'] : $locked->category_id,
+                    'code' => array_key_exists('code', $data) ? trim((string) $data['code']) : $locked->code,
+                    'name' => array_key_exists('name', $data) ? trim((string) $data['name']) : $locked->name,
                     'image' => $nextImage,
-                    'purchase_price' => array_key_exists('purchase_price', $data) ? round((float) $data['purchase_price'], 2) : $product->purchase_price,
-                    'selling_price' => array_key_exists('selling_price', $data) ? round((float) $data['selling_price'], 2) : $product->selling_price,
-                    'stock' => array_key_exists('stock', $data) ? (int) $data['stock'] : $product->stock,
-                    'min_stock' => array_key_exists('min_stock', $data) ? (int) $data['min_stock'] : $product->min_stock,
-                    'unit' => array_key_exists('unit', $data) ? trim((string) $data['unit']) : $product->unit,
-                    'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : $product->is_active,
+                    'purchase_price' => array_key_exists('purchase_price', $data) ? round((float) $data['purchase_price'], 2) : $locked->purchase_price,
+                    'selling_price' => array_key_exists('selling_price', $data) ? round((float) $data['selling_price'], 2) : $locked->selling_price,
+                    'stock' => $stockAfter,
+                    'min_stock' => array_key_exists('min_stock', $data) ? (int) $data['min_stock'] : $locked->min_stock,
+                    'unit' => array_key_exists('unit', $data) ? trim((string) $data['unit']) : $locked->unit,
+                    'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : $locked->is_active,
                 ]);
+
+                if ($stockAfter !== $stockBefore) {
+                    StockMovement::create([
+                        'product_id' => $locked->id,
+                        'user_id' => $actor->id,
+                        'type' => 'adjustment',
+                        'quantity' => abs($stockAfter - $stockBefore),
+                        'stock_before' => $stockBefore,
+                        'stock_after' => $stockAfter,
+                        'reference_type' => 'manual',
+                        'reference_id' => null,
+                        'reason' => 'Perubahan stok melalui edit produk',
+                        'description' => "Edit produk {$locked->code}",
+                    ]);
+                }
 
                 ActivityLogger::log(
                     $actor,
                     'product_updated',
-                    "Memperbarui produk {$product->code} ({$product->name})."
+                    "Memperbarui produk {$locked->code} ({$locked->name})."
                 );
 
-                return $product->fresh('category') ?? $product;
+                return $locked->fresh('category') ?? $locked;
             });
+        } catch (QueryException $exception) {
+            if ($newUploadedPath !== null) {
+                Storage::disk('public')->delete($newUploadedPath);
+            }
+
+            $this->rethrowConstraintAsValidation($exception);
         } catch (Throwable $exception) {
             if ($newUploadedPath !== null) {
                 Storage::disk('public')->delete($newUploadedPath);
@@ -117,7 +159,6 @@ class ProductService
         return $updated;
     }
 
-
     public function deleteOrDeactivate(Product $product, User $actor): string
     {
         $imageToDelete = null;
@@ -126,6 +167,10 @@ class ProductService
             $locked = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->hasHistory()) {
+                if (! $locked->is_active) {
+                    return 'deactivated';
+                }
+
                 $locked->update(['is_active' => false]);
 
                 ActivityLogger::log(
@@ -157,5 +202,27 @@ class ProductService
         }
 
         return $outcome;
+    }
+
+    /**
+     * @return never
+     */
+    private function rethrowConstraintAsValidation(QueryException $exception): void
+    {
+        $sqlState = (string) ($exception->errorInfo[0] ?? $exception->getCode());
+
+        if ($exception instanceof UniqueConstraintViolationException || $sqlState === '23505') {
+            throw ValidationException::withMessages([
+                'code' => 'Kode produk sudah digunakan oleh produk lain.',
+            ]);
+        }
+
+        if ($sqlState === '23503') {
+            throw ValidationException::withMessages([
+                'category_id' => 'Kategori produk yang dipilih tidak ditemukan.',
+            ]);
+        }
+
+        throw $exception;
     }
 }

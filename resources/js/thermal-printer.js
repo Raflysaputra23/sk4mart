@@ -1,5 +1,6 @@
 const STORAGE_MODE_KEY = 'kamart_printer_mode';
-const VALID_MODES = ['usb', 'serial', 'bluetooth', 'rawbt', 'system'];
+const VALID_MODES = ['usb', 'serial', 'bluetooth', 'rawbt', 'system', 'disconnected'];
+const DEFAULT_RECEIPT_LOGO_URL = '/icons/icon-192.png?v=4';
 const BLE_THERMAL_SERVICES = [
     '000018f0-0000-1000-8000-00805f9b34fb',
     '0000ffe0-0000-1000-8000-00805f9b34fb',
@@ -94,17 +95,22 @@ function wrapLine(text, maxCols) {
     return output;
 }
 
-function formatPair(left, right, maxCols) {
-    const safeLeft = normalizeAscii(left);
-    const safeRight = normalizeAscii(right);
+function formatPairLines(left, right, maxCols) {
+    const safeLeft = normalizeAscii(left).trim();
+    const safeRight = normalizeAscii(right).trim();
     const gap = maxCols - safeLeft.length - safeRight.length;
 
     if (gap >= 1) {
-        return safeLeft + ' '.repeat(gap) + safeRight;
+        return [safeLeft + ' '.repeat(gap) + safeRight];
     }
 
-    const allowedLeft = Math.max(1, maxCols - safeRight.length - 1);
-    return safeLeft.slice(0, allowedLeft) + ' ' + safeRight;
+    const lines = wrapLine(safeLeft, maxCols);
+    if (safeRight.length <= maxCols) {
+        lines.push(' '.repeat(maxCols - safeRight.length) + safeRight);
+        return lines;
+    }
+
+    return [...lines, ...wrapLine(safeRight, maxCols)];
 }
 
 function encodeAscii(str) {
@@ -153,10 +159,10 @@ async function imageUrlToEscPosRaster(url, maxWidthPx) {
                     return;
                 }
 
-                const scale = Math.min(1, maxWidthPx / srcW);
+                const scale = Math.min(1, maxWidthPx / srcW, 160 / srcH);
                 const rawWidth = Math.max(8, Math.round(srcW * scale));
                 const width = Math.ceil(rawWidth / 8) * 8;
-                const height = Math.max(8, Math.min(160, Math.round(srcH * scale)));
+                const height = Math.max(8, Math.round(srcH * scale));
 
                 const canvas = document.createElement('canvas');
                 canvas.width = width;
@@ -240,13 +246,20 @@ async function buildEscPosReceipt(payload = {}) {
         pushBytes(encodeAscii(line), 0x0a);
     };
 
+    const pushPairLines = (left, right) => {
+        for (const line of formatPairLines(left, right, maxCols)) {
+            pushLine(line);
+        }
+    };
+
     pushBytes(ESC, 0x40);
 
     pushBytes(ESC, 0x61, 0x01);
 
-    if (store.show_logo_on_receipt && store.logo_url) {
+    if (store.show_logo_on_receipt) {
+        const logoUrl = store.logo_url || DEFAULT_RECEIPT_LOGO_URL;
         const logoMaxPx = paperSize === '80mm' ? 224 : 160;
-        const rasterLogo = await imageUrlToEscPosRaster(store.logo_url, logoMaxPx);
+        const rasterLogo = await imageUrlToEscPosRaster(logoUrl, logoMaxPx);
         if (rasterLogo) {
             pushBytes(rasterLogo);
             pushBytes(0x0a);
@@ -279,12 +292,12 @@ async function buildEscPosReceipt(payload = {}) {
     const cashierName = sale.user?.name || 'Kasir';
     const methodLabel = payment.method === 'qris' ? 'QRIS' : 'Tunai';
 
-    pushLine(formatPair('No', sale.invoice_number || '-', maxCols));
-    pushLine(formatPair('Waktu', paidDate, maxCols));
-    pushLine(formatPair('Kasir', cashierName, maxCols));
-    pushLine(formatPair('Metode', methodLabel, maxCols));
+    pushPairLines('No', sale.invoice_number || '-');
+    pushPairLines('Waktu', paidDate);
+    pushPairLines('Kasir', cashierName);
+    pushPairLines('Metode', methodLabel);
     if (payment.reference_number) {
-        pushLine(formatPair('Ref', payment.reference_number, maxCols));
+        pushPairLines('Ref', payment.reference_number);
     }
 
     pushLine(divider);
@@ -296,16 +309,16 @@ async function buildEscPosReceipt(payload = {}) {
         }
         const qtyPrice = `${item.quantity || 0} x ${formatRupiah(item.price || 0)}`;
         const subtotalText = formatRupiah(item.subtotal || 0);
-        pushLine(formatPair(qtyPrice, subtotalText, maxCols));
+        pushPairLines(qtyPrice, subtotalText);
     }
 
     pushLine(divider);
 
     pushBytes(ESC, 0x45, 0x01);
-    pushLine(formatPair('TOTAL', formatRupiah(sale.total_amount || 0), maxCols));
+    pushPairLines('TOTAL', formatRupiah(sale.total_amount || 0));
     pushBytes(ESC, 0x45, 0x00);
-    pushLine(formatPair('Dibayar', formatRupiah(payment.amount_paid ?? sale.total_amount ?? 0), maxCols));
-    pushLine(formatPair('Kembalian', formatRupiah(payment.change_amount || 0), maxCols));
+    pushPairLines('Dibayar', formatRupiah(payment.amount_paid ?? sale.total_amount ?? 0));
+    pushPairLines('Kembalian', formatRupiah(payment.change_amount || 0));
 
     if (store.receipt_footer && String(store.receipt_footer).trim() !== '') {
         pushLine(divider);
@@ -364,6 +377,8 @@ export function createKamartPrinter() {
         btDevice: null,
         btCharacteristic: null,
         listenersAttached: false,
+        activeSystemPrintCleanup: null,
+        activeHiddenHtmlCleanup: null,
     };
 
     function hasUsbHardware() {
@@ -394,7 +409,7 @@ export function createKamartPrinter() {
     function getStatus() {
         const hardware = activeHardwareTransport();
         let status = 'disconnected';
-        let mode = state.savedMode === 'auto' ? 'system' : state.savedMode;
+        let mode = (state.savedMode === 'auto' || state.savedMode === 'disconnected') ? 'system' : state.savedMode;
         let deviceName = '';
         let label = 'Belum Terhubung';
 
@@ -680,8 +695,8 @@ export function createKamartPrinter() {
     async function disconnect() {
         state.lastError = '';
         await closeHardwareHandles();
-        state.savedMode = 'auto';
-        writeSavedMode('auto');
+        state.savedMode = 'disconnected';
+        writeSavedMode('disconnected');
         emitStatus();
     }
 
@@ -712,7 +727,7 @@ export function createKamartPrinter() {
             throw new Error('Printer Bluetooth BLE tidak terhubung.');
         }
 
-        const chunkSize = 100;
+        const chunkSize = 20;
         const characteristic = state.btCharacteristic;
         const canWriteWithResponse = Boolean(
             characteristic.properties?.write && typeof characteristic.writeValueWithResponse === 'function'
@@ -753,6 +768,11 @@ export function createKamartPrinter() {
             return Promise.resolve({ printed: true, mode: 'system' });
         }
 
+        if (typeof state.activeSystemPrintCleanup === 'function') {
+            state.activeSystemPrintCleanup();
+            state.activeSystemPrintCleanup = null;
+        }
+
         return new Promise((resolve) => {
             const existing = document.getElementById('kamart-system-print-frame');
             if (existing) {
@@ -785,6 +805,7 @@ export function createKamartPrinter() {
                     return;
                 }
                 done = true;
+                state.activeSystemPrintCleanup = null;
                 iframe.remove();
                 const opened = typeof window.open === 'function' ? window.open(printUrl, '_blank', 'noopener') : null;
                 if (opened) {
@@ -798,13 +819,42 @@ export function createKamartPrinter() {
                 });
             }, timeoutMs);
 
-            iframe.onload = () => {
+            state.activeSystemPrintCleanup = () => {
                 if (done) {
                     return;
                 }
                 done = true;
                 window.clearTimeout(loadTimer);
+                iframe.onload = null;
+                iframe.onerror = null;
+                if (iframe.parentNode) {
+                    iframe.remove();
+                }
+                resolve({
+                    printed: false,
+                    mode: 'system',
+                    reason: 'Permintaan cetak digantikan oleh pencetakan baru.',
+                });
+            };
+
+            iframe.onload = () => {
+                if (done) {
+                    return;
+                }
+                done = true;
+                state.activeSystemPrintCleanup = null;
+                window.clearTimeout(loadTimer);
                 try {
+                    const hasReceiptPaper = Boolean(iframe.contentDocument?.querySelector('.receipt-paper'));
+                    if (!hasReceiptPaper) {
+                        iframe.remove();
+                        resolve({
+                            printed: false,
+                            mode: 'system',
+                            reason: 'Halaman struk tidak dapat dimuat (sesi berakhir atau transaksi dibatalkan).',
+                        });
+                        return;
+                    }
                     iframe.contentWindow?.focus();
                     iframe.contentWindow?.print();
                     cleanupLater();
@@ -823,6 +873,7 @@ export function createKamartPrinter() {
                     return;
                 }
                 done = true;
+                state.activeSystemPrintCleanup = null;
                 window.clearTimeout(loadTimer);
                 iframe.remove();
                 const opened = typeof window.open === 'function' ? window.open(printUrl, '_blank', 'noopener') : null;
@@ -920,6 +971,11 @@ export function createKamartPrinter() {
     }
 
     function printHtmlInHiddenFrame(html, timeoutMs = 9000) {
+        if (typeof state.activeHiddenHtmlCleanup === 'function') {
+            state.activeHiddenHtmlCleanup();
+            state.activeHiddenHtmlCleanup = null;
+        }
+
         return new Promise((resolve) => {
             const existing = document.getElementById('kamart-system-print-frame');
             if (existing) {
@@ -944,16 +1000,35 @@ export function createKamartPrinter() {
                     return;
                 }
                 done = true;
+                state.activeHiddenHtmlCleanup = null;
                 iframe.remove();
                 window.print();
                 resolve({ printed: true, mode: 'system' });
             }, timeoutMs);
+
+            state.activeHiddenHtmlCleanup = () => {
+                if (done) {
+                    return;
+                }
+                done = true;
+                window.clearTimeout(loadTimer);
+                iframe.onload = null;
+                if (iframe.parentNode) {
+                    iframe.remove();
+                }
+                resolve({
+                    printed: false,
+                    mode: 'system',
+                    reason: 'Permintaan tes cetak digantikan.',
+                });
+            };
 
             iframe.onload = () => {
                 if (done) {
                     return;
                 }
                 done = true;
+                state.activeHiddenHtmlCleanup = null;
                 window.clearTimeout(loadTimer);
                 try {
                     iframe.contentWindow?.focus();
@@ -989,7 +1064,11 @@ export function createKamartPrinter() {
             const paper = store.receipt_paper_size === '80mm' ? '80mm' : '58mm';
             const margin = paper === '80mm' ? '3mm' : '2mm';
             const printableMax = paper === '80mm' ? '74mm' : '54mm';
-            const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><style>@page{size:${paper} auto;margin:${margin};}body{box-sizing:border-box;font-family:monospace;font-size:12px;width:100%;max-width:${printableMax};margin:0;padding:0;color:#000;}h1{font-size:13px;margin:0 0 4px;text-align:center;}p{margin:2px 0;}hr{border:0;border-top:1px dashed #333;margin:6px 0;}.row{display:flex;justify-content:space-between;gap:8px;}</style></head><body><h1>${escapeHtml(store.receipt_title)}</h1>${store.address ? `<p style="text-align:center">${escapeHtml(store.address)}</p>` : ''}${store.phone ? `<p style="text-align:center">Telp: ${escapeHtml(store.phone)}</p>` : ''}<hr><div class="row"><span>No</span><span>TES-CETAK-001</span></div><div class="row"><span>Kertas</span><span>${paper}</span></div><hr><p>Buku Tulis Sidu 38 Lbr</p><div class="row"><span>2 x Rp 4.000</span><span>Rp 8.000</span></div><p>Air Mineral 600ml</p><div class="row"><span>1 x Rp 3.500</span><span>Rp 3.500</span></div><hr><div class="row"><strong>TOTAL</strong><strong>Rp 11.500</strong></div><div class="row"><span>Dibayar</span><span>Rp 15.000</span></div><div class="row"><span>Kembali</span><span>Rp 3.500</span></div><hr><p style="text-align:center">${escapeHtml(store.receipt_footer)}</p></body></html>`;
+            const logoSrc = store.logo_url || DEFAULT_RECEIPT_LOGO_URL;
+            const logoHtml = store.show_logo_on_receipt
+                ? `<div style="text-align:center;margin-bottom:6px;"><img src="${escapeHtml(logoSrc)}" alt="${escapeHtml(store.store_name || 'SK4MART')}" style="max-height:48px;width:auto;object-fit:contain;filter:grayscale(1) contrast(1.25);"></div>`
+                : '';
+            const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><style>@page{size:${paper} auto;margin:${margin};}body{box-sizing:border-box;font-family:monospace;font-size:12px;width:100%;max-width:${printableMax};margin:0;padding:0;color:#000;}h1{font-size:13px;margin:0 0 4px;text-align:center;}p{margin:2px 0;}hr{border:0;border-top:1px dashed #333;margin:6px 0;}.row{display:flex;justify-content:space-between;gap:8px;}</style></head><body>${logoHtml}<h1>${escapeHtml(store.receipt_title)}</h1>${store.address ? `<p style="text-align:center">${escapeHtml(store.address)}</p>` : ''}${store.phone ? `<p style="text-align:center">Telp: ${escapeHtml(store.phone)}</p>` : ''}<hr><div class="row"><span>No</span><span>TES-CETAK-001</span></div><div class="row"><span>Kertas</span><span>${paper}</span></div><hr><p>Buku Tulis Sidu 38 Lbr</p><div class="row"><span>2 x Rp 4.000</span><span>Rp 8.000</span></div><p>Air Mineral 600ml</p><div class="row"><span>1 x Rp 3.500</span><span>Rp 3.500</span></div><hr><div class="row"><strong>TOTAL</strong><strong>Rp 11.500</strong></div><div class="row"><span>Dibayar</span><span>Rp 15.000</span></div><div class="row"><span>Kembali</span><span>Rp 3.500</span></div><hr><p style="text-align:center">${escapeHtml(store.receipt_footer)}</p></body></html>`;
             await printHtmlInHiddenFrame(html);
             return;
         }
@@ -1013,6 +1092,7 @@ export function createKamartPrinter() {
                     if (
                         state.connecting ||
                         activeHardwareTransport() ||
+                        state.savedMode === 'disconnected' ||
                         (state.savedMode !== 'usb' && state.savedMode !== 'auto') ||
                         !event?.device
                     ) {
@@ -1043,6 +1123,7 @@ export function createKamartPrinter() {
                     if (
                         state.connecting ||
                         activeHardwareTransport() ||
+                        state.savedMode === 'disconnected' ||
                         (state.savedMode !== 'serial' && state.savedMode !== 'auto') ||
                         !port
                     ) {
@@ -1069,7 +1150,7 @@ export function createKamartPrinter() {
             }
         }
 
-        if (state.savedMode === 'rawbt' || state.savedMode === 'system') {
+        if (state.savedMode === 'rawbt' || state.savedMode === 'system' || state.savedMode === 'disconnected') {
             emitStatus();
             return;
         }

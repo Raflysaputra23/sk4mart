@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\CloseShiftRequest;
 use App\Http\Requests\OpenShiftRequest;
 use App\Models\CashShift;
+use App\Models\Sale;
 use App\Models\User;
 use App\Services\ShiftService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -101,6 +102,38 @@ class ShiftController extends Controller
             ? (int) $userIdRaw
             : null;
 
+        $txSearch = $isInspectingSpecificShift ? $this->safeQueryString($request, 'tx_search') : '';
+        $escapedTxSearch = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $txSearch);
+
+        $txStatusRaw = $isInspectingSpecificShift ? $this->safeQueryString($request, 'tx_status') : '';
+        $txStatus = in_array($txStatusRaw, ['pending', 'completed', 'cancelled'], true) ? $txStatusRaw : '';
+
+        $txMethodRaw = $isInspectingSpecificShift ? $this->safeQueryString($request, 'tx_method') : '';
+        $txMethod = in_array($txMethodRaw, ['cash', 'qris'], true) ? $txMethodRaw : '';
+
+        $shiftTransactions = null;
+        if ($isInspectingSpecificShift && $focusedShift !== null) {
+            $shiftTransactions = Sale::query()
+                ->with(['payment', 'user'])
+                ->withCount('items')
+                ->where('cash_shift_id', $focusedShift->id)
+                ->when($txSearch !== '', fn ($query) => $query->where('invoice_number', 'ilike', "%{$escapedTxSearch}%"))
+                ->when($txStatus !== '', fn ($query) => $query->where('status', $txStatus))
+                ->when($txMethod !== '', function ($query) use ($txMethod): void {
+                    $query->whereHas('payment', fn ($paymentQuery) => $paymentQuery->where('method', $txMethod));
+                })
+                ->orderByDesc('transaction_date')
+                ->orderByDesc('id')
+                ->paginate(10, ['*'], 'tx_page')
+                ->appends(array_filter([
+                    'tx_search' => $txSearch !== '' ? $txSearch : null,
+                    'tx_status' => $txStatus !== '' ? $txStatus : null,
+                    'tx_method' => $txMethod !== '' ? $txMethod : null,
+                    'status' => $statusFilter !== '' ? $statusFilter : null,
+                    'user_id' => $userIdFilter !== null ? (string) $userIdFilter : null,
+                ], fn ($value): bool => $value !== null));
+        }
+
         $shifts = CashShift::query()
             ->with('user')
             ->withCount([
@@ -116,6 +149,9 @@ class ShiftController extends Controller
             ->appends(array_filter([
                 'status' => $statusFilter !== '' ? $statusFilter : null,
                 'user_id' => $userIdFilter !== null ? (string) $userIdFilter : null,
+                'tx_search' => $isInspectingSpecificShift && $txSearch !== '' ? $txSearch : null,
+                'tx_status' => $isInspectingSpecificShift && $txStatus !== '' ? $txStatus : null,
+                'tx_method' => $isInspectingSpecificShift && $txMethod !== '' ? $txMethod : null,
             ], fn ($value): bool => $value !== null));
 
         $cashiers = $isAdmin
@@ -127,6 +163,12 @@ class ShiftController extends Controller
             'focusedShift' => $focusedShift,
             'focusedSummary' => $focusedSummary,
             'isInspectingSpecificShift' => $isInspectingSpecificShift,
+            'shiftTransactions' => $shiftTransactions,
+            'txFilters' => [
+                'search' => $txSearch,
+                'status' => $txStatus,
+                'method' => $txMethod,
+            ],
             'shifts' => $shifts,
             'cashiers' => $cashiers,
             'isAdmin' => $isAdmin,

@@ -85,7 +85,7 @@ class StoreSettingsAndReceiptTest extends TestCase
             'activity' => 'store_setting_updated',
         ]);
 
-        // Replacing logo and QRIS cleans up old files and switches toggles back on
+        // Ganti logo dan QRIS menghapus file lama serta menyalakan ulang toggle
         $oldLogo = $updated->logo;
         $oldQris = $updated->qris_image;
         $newLogo = UploadedFile::fake()->image('sk4mart-logo-2.jpg', 200, 200);
@@ -146,7 +146,7 @@ class StoreSettingsAndReceiptTest extends TestCase
         Storage::disk('public')->assertExists($storedLogo);
         Storage::disk('public')->assertExists($storedQris);
 
-        // Invalid submission must be rejected and preserve existing files
+        // Kiriman tidak valid ditolak dan file lama tetap aman
         $this->actingAs($admin)
             ->from('/settings')
             ->put('/settings', [
@@ -165,7 +165,7 @@ class StoreSettingsAndReceiptTest extends TestCase
         Storage::disk('public')->assertExists($storedLogo);
         Storage::disk('public')->assertExists($storedQris);
 
-        // Removing existing images and clearing optional footer succeeds without DB null violation
+        // Hapus gambar lama dan kosongkan footer berhasil tanpa error null database
         $this->actingAs($admin)
             ->from('/settings')
             ->put('/settings', [
@@ -241,7 +241,7 @@ class StoreSettingsAndReceiptTest extends TestCase
             'receipt_paper_size' => '58mm',
         ]);
 
-        // Kasir is forbidden from /settings GET and PUT
+        // Kasir dilarang mengakses GET maupun PUT halaman pengaturan
         $this->actingAs($kasirA)->get('/settings')->assertForbidden();
         $this->actingAs($kasirA)->put('/settings', [
             'store_name' => 'Hacked Store',
@@ -250,7 +250,7 @@ class StoreSettingsAndReceiptTest extends TestCase
         ])->assertForbidden();
         $this->assertSame('SK4MART RPL', StoreSetting::current()->fresh()->store_name);
 
-        // Kasir A can fetch receipt-data JSON for own paid sale
+        // Kasir A bisa mengambil data JSON struk untuk transaksi miliknya yang lunas
         $receiptJson = $this->actingAs($kasirA)->getJson("/transactions/{$paidSaleA->id}/receipt-data");
         $receiptJson->assertOk()
             ->assertJsonPath('sale.id', $paidSaleA->id)
@@ -276,16 +276,16 @@ class StoreSettingsAndReceiptTest extends TestCase
             ->assertJsonPath('print_url', route('transactions.print', $paidSaleA))
             ->assertJsonPath('receipt_url', route('transactions.show', $paidSaleA));
 
-        // Kasir A cannot access Kasir B's receipt-data or print view (403)
+        // Kasir A ditolak 403 saat mengakses data atau cetak struk milik Kasir B
         $this->actingAs($kasirA)->getJson("/transactions/{$paidSaleB->id}/receipt-data")->assertForbidden();
         $this->actingAs($kasirA)->get("/transactions/{$paidSaleB->id}/print")->assertForbidden();
 
-        // Admin can fetch receipt-data for any Kasir's paid sale
+        // Admin bisa mengambil data JSON struk milik kasir mana pun yang lunas
         $this->actingAs($admin)->getJson("/transactions/{$paidSaleB->id}/receipt-data")
             ->assertOk()
             ->assertJsonPath('sale.invoice_number', $paidSaleB->invoice_number);
 
-        // Unpaid (pending) sale cannot generate receipt-data or printable receipt
+        // Transaksi belum lunas tidak bisa mencetak atau mengambil data struk
         $this->actingAs($kasirA)->getJson("/transactions/{$pendingSaleA->id}/receipt-data")
             ->assertStatus(422)
             ->assertJsonPath('message', 'Struk hanya tersedia untuk transaksi yang sudah lunas.');
@@ -354,7 +354,7 @@ class StoreSettingsAndReceiptTest extends TestCase
             ->assertSee('Terima kasih sudah berbelanja di SK4MART Nusantara!');
         $this->assertStringNotContainsString("\u{2014}", $print58->getContent());
 
-        // Switch to 80mm and hide logo on receipt
+        // Ubah ke ukuran 80mm dan sembunyikan logo pada struk
         $this->actingAs($admin)->put('/settings', [
             'store_name' => 'SK4MART Nusantara',
             'address' => 'Jl. Merdeka No. 10, Bandung',
@@ -375,7 +375,7 @@ class StoreSettingsAndReceiptTest extends TestCase
             ->assertDontSee($logoUrl, false);
         $this->assertStringNotContainsString("\u{2014}", $print80->getContent());
 
-        // @media print CSS constrains printable widths to match @page margins (54mm / 74mm)
+        // CSS cetak membatasi lebar struk agar pas dengan margin halaman 54mm atau 74mm
         $appCss = file_get_contents(resource_path('css/app.css'));
         $this->assertIsString($appCss);
         $this->assertStringContainsString('max-width: 54mm !important;', $appCss);

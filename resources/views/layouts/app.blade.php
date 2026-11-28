@@ -337,7 +337,7 @@
                                 :aria-pressed="isFullscreen.toString()"
                                 :aria-label="isFullscreen ? 'Keluar dari mode layar penuh' : 'Masuk ke mode layar penuh'"
                                 :title="isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh (tutup bar URL)'"
-                                class="inline-flex items-center justify-center gap-2 min-w-11 min-h-[44px] px-2.5 sm:px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold transition-colors shrink-0"
+                                class="inline-flex items-center justify-center gap-2 min-w-11 min-h-11 px-2.5 sm:px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold transition-colors shrink-0"
                             >
                                 <span x-show="!isFullscreen" class="inline-flex">
                                     <x-lucide-maximize class="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -372,7 +372,7 @@
                                         {{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}
                                     </span>
                                     <span class="hidden sm:block min-w-0">
-                                        <span class="block text-xs font-semibold text-slate-900 truncate max-w-[120px]">{{ $user->name }}</span>
+                                        <span class="block text-xs font-semibold text-slate-900 truncate max-w-30">{{ $user->name }}</span>
                                         <span class="block text-[11px] font-medium text-slate-600">{{ $isAdmin ? 'Admin' : 'Kasir' }}</span>
                                     </span>
                                     <x-lucide-chevron-down class="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
@@ -392,7 +392,7 @@
                                         @csrf
                                         <button
                                             type="submit"
-                                            class="w-full inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg text-sm font-semibold text-[#991B1B] bg-[#FEE2E2] hover:bg-red-200 transition-colors"
+                                            class="w-full inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-lg text-sm font-semibold text-[#991B1B] bg-[#FEE2E2] hover:bg-red-200 transition-colors"
                                         >
                                             Keluar
                                         </button>
@@ -433,7 +433,7 @@
                                 type="button"
                                 @click="landscapeHintDismissed = true"
                                 aria-label="Tutup saran orientasi landscape"
-                                class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-blue-200 bg-white hover:bg-blue-50 text-[#005BA6]"
+                                class="inline-flex items-center justify-center min-w-11 min-h-11 rounded-lg border border-blue-200 bg-white hover:bg-blue-50 text-[#005BA6]"
                             >
                                 <x-lucide-x class="w-4 h-4 shrink-0" aria-hidden="true" />
                             </button>

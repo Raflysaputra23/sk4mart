@@ -25,7 +25,6 @@
             chartDays: {{ $chartDays }},
             trend7: @js($trend7Days),
             trend30: @js($trend30Days),
-            chartInstance: null,
 
             activeSeries() {
                 return this.chartDays === 30 ? this.trend30 : this.trend7;
@@ -50,12 +49,12 @@
                 const labels = series.map((row) => row.label);
                 const values = series.map((row) => Number(row.revenue) || 0);
 
-                if (this.chartInstance) {
-                    this.chartInstance.destroy();
-                    this.chartInstance = null;
+                const existingChart = typeof window.Chart.getChart === 'function' ? window.Chart.getChart(canvas) : null;
+                if (existingChart) {
+                    existingChart.destroy();
                 }
 
-                this.chartInstance = new window.Chart(canvas.getContext('2d'), {
+                new window.Chart(canvas.getContext('2d'), {
                     type: this.chartDays === 30 ? 'line' : 'bar',
                     data: {
                         labels,
@@ -226,7 +225,7 @@
                             type="button"
                             @click="setDays(7)"
                             :aria-pressed="(chartDays === 7).toString()"
-                            class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors"
+                            class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors"
                             :class="chartDays === 7 ? 'border-[#0072CE] bg-[#0072CE] text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
                         >
                             7 Hari
@@ -351,7 +350,7 @@
                                         <td class="px-5 py-3.5 text-right whitespace-nowrap">
                                             <a
                                                 href="{{ route('stock.index', ['tab' => 'in', 'product_id' => $product->id]) }}"
-                                                class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-xs font-semibold"
+                                                class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-xs font-semibold"
                                             >
                                                 Tambah Stok
                                             </a>

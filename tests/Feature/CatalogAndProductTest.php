@@ -37,7 +37,7 @@ class CatalogAndProductTest extends TestCase
             ->assertSee('name="image"', false);
         $this->assertStringNotContainsString("\u{2014}", $createPage->getContent());
 
-        // 1. Create product WITHOUT optional image
+        // Buat produk tanpa foto opsional
         $responseWithoutImage = $this->actingAs($admin)->post('/products', [
             'category_id' => $category->id,
             'code' => 'MNM-101',
@@ -61,7 +61,7 @@ class CatalogAndProductTest extends TestCase
             'activity' => 'product_created',
         ]);
 
-        // 2. Create product WITH optional image (TC-04)
+        // Buat produk dengan foto opsional
         $image = UploadedFile::fake()->image('teh-kotak.png', 320, 320);
 
         $responseWithImage = $this->actingAs($admin)->post('/products', [
@@ -85,7 +85,7 @@ class CatalogAndProductTest extends TestCase
         $this->assertStringStartsWith('products/', $productWithImage->image);
         Storage::disk('public')->assertExists($productWithImage->image);
 
-        // /products shows both the placeholder SVG and the uploaded product image URL without em dashes
+        // Daftar produk menampilkan inisial bawaan dan URL foto unggahan tanpa em-dash
         $indexResponse = $this->actingAs($admin)->get('/products');
         $indexResponse->assertOk()
             ->assertSee('Air Mineral Botol')
@@ -93,7 +93,7 @@ class CatalogAndProductTest extends TestCase
             ->assertSee($productWithImage->imageUrl(), false);
         $this->assertStringNotContainsString("\u{2014}", $indexResponse->getContent());
 
-        // 3. Duplicate product code is rejected (BR-02)
+        // Tolak kode produk duplikat
         $duplicateResponse = $this->actingAs($admin)
             ->from('/products/create')
             ->post('/products', [
@@ -111,7 +111,7 @@ class CatalogAndProductTest extends TestCase
             ->assertSessionHasErrors('code');
         $this->assertSame(2, Product::count());
 
-        // 4. Negative prices, negative stock, negative min_stock, and invalid file types are rejected (BR-03, BR-04)
+        // Tolak harga, stok, stok minimum negatif serta tipe file tidak valid
         $invalidResponse = $this->actingAs($admin)
             ->from('/products/create')
             ->post('/products', [
@@ -161,7 +161,7 @@ class CatalogAndProductTest extends TestCase
             ->assertSee('remove_image', false);
         $this->assertStringNotContainsString("\u{2014}", $editPage->getContent());
 
-        // Replace image first and assert old image is deleted
+        // Ganti gambar terlebih dahulu lalu pastikan gambar lama terhapus
         $replacementImage = UploadedFile::fake()->image('roti-baru.webp', 240, 240);
         $this->actingAs($admin)->put("/products/{$product->id}", [
             'category_id' => $category->id,
@@ -183,7 +183,7 @@ class CatalogAndProductTest extends TestCase
         Storage::disk('public')->assertMissing($firstPath);
         Storage::disk('public')->assertExists($secondPath);
 
-        // Now remove existing image using remove_image=1
+        // Hapus gambar lama menggunakan remove_image=1
         $this->actingAs($admin)->put("/products/{$product->id}", [
             'category_id' => $category->id,
             'code' => 'MKN-201',
@@ -217,7 +217,7 @@ class CatalogAndProductTest extends TestCase
             ->assertSee('Kategori Produk');
         $this->assertStringNotContainsString("\u{2014}", $categoriesPage->getContent());
 
-        // Admin can create and update categories
+        // Admin bisa membuat dan memperbarui kategori
         $this->actingAs($admin)->post('/categories', [
             'name' => 'Alat Tulis',
             'description' => 'Buku dan pulpen',
@@ -242,7 +242,7 @@ class CatalogAndProductTest extends TestCase
             'name' => 'Alat Tulis Kantor',
         ]);
 
-        // Attach a product to usedCategory
+        // Kaitkan produk ke usedCategory
         Product::create([
             'category_id' => $usedCategory->id,
             'code' => 'ATK-010',
@@ -255,7 +255,7 @@ class CatalogAndProductTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Deleting category WITH products is blocked and flashes error
+        // Hapus kategori yang masih berisi produk ditolak dan tampilkan pesan error
         $blockedDelete = $this->actingAs($admin)
             ->from('/categories')
             ->delete("/categories/{$usedCategory->id}");
@@ -268,7 +268,7 @@ class CatalogAndProductTest extends TestCase
             'name' => 'Alat Tulis Kantor',
         ]);
 
-        // Deleting empty category succeeds
+        // Hapus kategori kosong berhasil
         $allowedDelete = $this->actingAs($admin)
             ->from('/categories')
             ->delete("/categories/{$emptyCategory->id}");
@@ -310,7 +310,7 @@ class CatalogAndProductTest extends TestCase
             'is_active' => false,
         ]);
 
-        // Kasir sees active products only, even if requesting ?status=all or ?status=inactive
+        // Kasir hanya melihat produk aktif meski meminta status=all atau inactive
         foreach (['/products', '/products?status=all', '/products?status=inactive'] as $url) {
             $response = $this->actingAs($kasir)->get($url);
             $response->assertOk()
@@ -321,7 +321,7 @@ class CatalogAndProductTest extends TestCase
                 ->assertDontSee("/products/{$activeProduct->id}/edit");
         }
 
-        // Kasir is forbidden (403) from all product & category mutation routes
+        // Kasir dilarang mengakses semua route ubah produk dan kategori
         $this->actingAs($kasir)->get('/products/create')->assertForbidden();
         $this->actingAs($kasir)->post('/products', [
             'category_id' => $category->id,
@@ -363,7 +363,7 @@ class CatalogAndProductTest extends TestCase
         $kasir = User::factory()->create(['role' => 'kasir']);
         $category = Category::create(['name' => 'Katalog Uji']);
 
-        // 1. Product referenced by a sale_item -> soft-deactivated instead of deleted
+        // Produk yang sudah ada di sale_item dinonaktifkan bukan dihapus permanen
         $productWithSale = Product::create([
             'category_id' => $category->id,
             'code' => 'HIS-001',
@@ -417,7 +417,7 @@ class CatalogAndProductTest extends TestCase
             'sale_id' => $sale->id,
         ]);
 
-        // 2. Product referenced by a stock_movement -> soft-deactivated instead of deleted
+        // Produk yang sudah ada di stock_movement dinonaktifkan bukan dihapus permanen
         $productWithStockHistory = Product::create([
             'category_id' => $category->id,
             'code' => 'HIS-002',
@@ -450,7 +450,7 @@ class CatalogAndProductTest extends TestCase
             'product_id' => $productWithStockHistory->id,
         ]);
 
-        // 3. Product WITHOUT any history -> permanently deleted (and optional image cleaned up)
+        // Produk tanpa riwayat dihapus permanen beserta gambarnya
         $removableImage = UploadedFile::fake()->image('hapus.png', 100, 100);
         $productWithoutHistory = app(ProductService::class)->create([
             'category_id' => $category->id,
@@ -471,7 +471,7 @@ class CatalogAndProductTest extends TestCase
         $this->assertDatabaseMissing('products', ['id' => $productWithoutHistory->id]);
         Storage::disk('public')->assertMissing($removablePath);
 
-        // 4. Active catalog scope and Kasir catalog view exclude deactivated products
+        // Scope aktif dan tampilan kasir tidak memuat produk nonaktif
         $activeCatalogProduct = Product::create([
             'category_id' => $category->id,
             'code' => 'ACT-004',
@@ -526,21 +526,21 @@ class CatalogAndProductTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Search by partial name (case-insensitive)
+        // Pencarian sebagian nama tanpa memperhatikan huruf besar-kecil
         $this->actingAs($admin)
             ->get('/products?search=kopi')
             ->assertOk()
             ->assertSee($kopi->name)
             ->assertDontSee($roti->name);
 
-        // Filter by category + low stock
+        // Filter kategori dan stok menipis
         $this->actingAs($admin)
             ->get("/products?category_id={$makanan->id}&stock_status=low")
             ->assertOk()
             ->assertSee($roti->name)
             ->assertDontSee($kopi->name);
 
-        // Update rejecting duplicate code of another product
+        // Pembaruan ditolak jika memakai kode produk lain
         $this->actingAs($admin)
             ->from("/products/{$roti->id}/edit")
             ->put("/products/{$roti->id}", [
@@ -556,7 +556,7 @@ class CatalogAndProductTest extends TestCase
             ->assertRedirect("/products/{$roti->id}/edit")
             ->assertSessionHasErrors('code');
 
-        // Updating while keeping its own code succeeds
+        // Pembaruan dengan kode sendiri berhasil
         $this->actingAs($admin)
             ->put("/products/{$roti->id}", [
                 'category_id' => $makanan->id,
@@ -636,7 +636,7 @@ class CatalogAndProductTest extends TestCase
             'reason' => 'Stok awal',
         ]);
 
-        // 1. Eager-loaded withExists attributes eliminate extra queries on repeated hasHistory() calls
+        // Atribut withExists hilangkan query tambahan saat cek hasHistory berulang
         $loaded = Product::query()
             ->whereIn('id', [$products[1]->id, $products[2]->id, $products[3]->id])
             ->withExists(['saleItems', 'stockMovements'])
@@ -655,7 +655,7 @@ class CatalogAndProductTest extends TestCase
         $this->assertCount(0, DB::getQueryLog());
         DB::disableQueryLog();
 
-        // 2. Admin GET /products with 12 rows does not trigger per-row N+1 exists queries
+        // Halaman produk admin dengan 12 baris bebas query N+1
         $this->actingAs($admin);
         DB::flushQueryLog();
         DB::enableQueryLog();
@@ -739,7 +739,7 @@ class CatalogAndProductTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Array query parameters must not trigger HTTP 500 Array to string conversion
+        // Parameter query array tidak memicu error HTTP 500 konversi array ke string
         $malformedUrls = [
             '/products?search[]=foo',
             '/products?q[]=foo',
@@ -761,7 +761,7 @@ class CatalogAndProductTest extends TestCase
             ->assertSee('Kategori 0')
             ->assertSee('Elektronik');
 
-        // Literal '0' search must be preserved on both /products and /categories
+        // Pencarian karakter '0' tetap dipertahankan di produk dan kategori
         $productZeroSearch = $this->actingAs($admin)->get('/products?search=0');
         $productZeroSearch->assertOk()
             ->assertSee($zeroProduct->name)

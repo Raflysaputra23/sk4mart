@@ -9,6 +9,11 @@
 @php
     $isEdit = $product !== null;
     $existingImageUrl = $product?->imageUrl();
+    $safeOld = static function (string $key, mixed $default = ''): string {
+        $val = old($key, $default);
+
+        return is_scalar($val) ? (string) $val : (string) $default;
+    };
 @endphp
 
 @if ($categories->isEmpty())
@@ -33,7 +38,7 @@
     x-data="{
         submitting: false,
         previewUrl: null,
-        removeExisting: {{ old('remove_image') ? 'true' : 'false' }},
+        removeExisting: {{ $safeOld('remove_image', '0') === '1' ? 'true' : 'false' }},
         handleFileChange(event) {
             const file = event.target.files?.[0];
             if (this.previewUrl) {
@@ -73,13 +78,13 @@
                 type="text"
                 maxlength="30"
                 required
-                value="{{ old('code', $product?->code) }}"
+                value="{{ $safeOld('code', $product?->code ?? '') }}"
                 placeholder="Contoh: MNM-003"
                 @error('code')
                     aria-invalid="true"
                     aria-describedby="product-code-error"
                 @enderror
-                class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('code') ? 'border-red-600' : 'border-slate-300' }}"
+                class="w-full min-h-11 px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('code') ? 'border-red-600' : 'border-slate-300' }}"
             >
             @error('code')
                 <p id="product-code-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
@@ -98,13 +103,13 @@
                     aria-invalid="true"
                     aria-describedby="product-category-error"
                 @enderror
-                class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 bg-white {{ $errors->has('category_id') ? 'border-red-600' : 'border-slate-300' }}"
+                class="w-full min-h-11 px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 bg-white {{ $errors->has('category_id') ? 'border-red-600' : 'border-slate-300' }}"
             >
                 <option value="">Pilih kategori</option>
                 @foreach ($categories as $category)
                     <option
                         value="{{ $category->id }}"
-                        {{ (string) old('category_id', $product?->category_id) === (string) $category->id ? 'selected' : '' }}
+                        {{ $safeOld('category_id', $product?->category_id ?? '') === (string) $category->id ? 'selected' : '' }}
                     >
                         {{ $category->name }}
                     </option>
@@ -125,7 +130,7 @@
                 type="text"
                 maxlength="150"
                 required
-                value="{{ old('name', $product?->name) }}"
+                value="{{ $safeOld('name', $product?->name ?? '') }}"
                 placeholder="Contoh: Teh Hijau Botol 350ml"
                 @error('name')
                     aria-invalid="true"
@@ -149,13 +154,13 @@
                 step="0.01"
                 min="0"
                 required
-                value="{{ old('purchase_price', $product ? (float) $product->purchase_price : '') }}"
+                value="{{ $safeOld('purchase_price', $product ? (float) $product->purchase_price : '') }}"
                 placeholder="0"
                 @error('purchase_price')
                     aria-invalid="true"
                     aria-describedby="product-purchase-price-error"
                 @enderror
-                class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('purchase_price') ? 'border-red-600' : 'border-slate-300' }}"
+                class="w-full min-h-11 px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('purchase_price') ? 'border-red-600' : 'border-slate-300' }}"
             >
             @error('purchase_price')
                 <p id="product-purchase-price-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
@@ -173,13 +178,13 @@
                 step="0.01"
                 min="0"
                 required
-                value="{{ old('selling_price', $product ? (float) $product->selling_price : '') }}"
+                value="{{ $safeOld('selling_price', $product ? (float) $product->selling_price : '') }}"
                 placeholder="0"
                 @error('selling_price')
                     aria-invalid="true"
                     aria-describedby="product-selling-price-error"
                 @enderror
-                class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('selling_price') ? 'border-red-600' : 'border-slate-300' }}"
+                class="w-full min-h-11 px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('selling_price') ? 'border-red-600' : 'border-slate-300' }}"
             >
             @error('selling_price')
                 <p id="product-selling-price-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
@@ -187,31 +192,44 @@
         </div>
 
         <div>
-            <label for="product-stock" class="block text-sm font-semibold text-slate-900 mb-1.5">
-                {{ $isEdit ? 'Stok Saat Ini' : 'Stok Awal' }}
-            </label>
-            <input
-                id="product-stock"
-                name="stock"
-                type="number"
-                step="1"
-                min="0"
-                required
-                value="{{ old('stock', $product?->stock ?? 0) }}"
-                @error('stock')
-                    aria-invalid="true"
-                    aria-describedby="product-stock-error"
-                @enderror
-                class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 bg-white {{ $errors->has('stock') ? 'border-red-600' : 'border-slate-300' }}"
-            >
             @if ($isEdit)
-                <p class="mt-1 text-xs text-slate-600">
-                    Untuk perubahan stok harian berjejak alasan, gunakan menu Manajemen Stok.
+                <p class="block text-sm font-semibold text-slate-900 mb-1.5">
+                    Stok Saat Ini
                 </p>
+                <div class="w-full min-h-11 px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-900 flex items-center justify-between gap-2">
+                    <span>{{ $product->stock }} {{ $product->unit }}</span>
+                    <a
+                        href="{{ route('stock.index', ['tab' => 'adjustment']) }}"
+                        class="text-xs font-semibold text-[#005BA6] hover:underline shrink-0"
+                    >
+                        Sesuaikan di Manajemen Stok
+                    </a>
+                </div>
+                <p class="mt-1 text-xs text-slate-600">
+                    Perubahan stok dilakukan melalui menu Manajemen Stok agar setiap mutasi tercatat di riwayat stok.
+                </p>
+            @else
+                <label for="product-stock" class="block text-sm font-semibold text-slate-900 mb-1.5">
+                    Stok Awal
+                </label>
+                <input
+                    id="product-stock"
+                    name="stock"
+                    type="number"
+                    step="1"
+                    min="0"
+                    required
+                    value="{{ $safeOld('stock', 0) }}"
+                    @error('stock')
+                        aria-invalid="true"
+                        aria-describedby="product-stock-error"
+                    @enderror
+                    class="w-full min-h-11 px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 bg-white {{ $errors->has('stock') ? 'border-red-600' : 'border-slate-300' }}"
+                >
+                @error('stock')
+                    <p id="product-stock-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
+                @enderror
             @endif
-            @error('stock')
-                <p id="product-stock-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
-            @enderror
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -226,12 +244,12 @@
                     step="1"
                     min="0"
                     required
-                    value="{{ old('min_stock', $product?->min_stock ?? 5) }}"
+                    value="{{ $safeOld('min_stock', $product?->min_stock ?? 5) }}"
                     @error('min_stock')
                         aria-invalid="true"
                         aria-describedby="product-min-stock-error"
                     @enderror
-                    class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 bg-white {{ $errors->has('min_stock') ? 'border-red-600' : 'border-slate-300' }}"
+                    class="w-full min-h-11 px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 bg-white {{ $errors->has('min_stock') ? 'border-red-600' : 'border-slate-300' }}"
                 >
                 @error('min_stock')
                     <p id="product-min-stock-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
@@ -248,13 +266,13 @@
                     type="text"
                     maxlength="20"
                     required
-                    value="{{ old('unit', $product?->unit ?? 'pcs') }}"
+                    value="{{ $safeOld('unit', $product?->unit ?? 'pcs') }}"
                     placeholder="pcs / botol / kotak"
                     @error('unit')
                         aria-invalid="true"
                         aria-describedby="product-unit-error"
                     @enderror
-                    class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('unit') ? 'border-red-600' : 'border-slate-300' }}"
+                    class="w-full min-h-11 px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('unit') ? 'border-red-600' : 'border-slate-300' }}"
                 >
                 @error('unit')
                     <p id="product-unit-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
@@ -263,7 +281,7 @@
         </div>
     </div>
 
-    {{-- Optional Product Image Upload --}}
+    {{-- Upload foto produk --}}
     <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-start gap-4">
             <div class="shrink-0">
@@ -323,14 +341,14 @@
                             aria-invalid="true"
                             aria-describedby="product-image-error"
                         @enderror
-                        class="block w-full sm:w-auto text-sm text-slate-700 file:mr-3 file:min-h-[44px] file:px-4 file:py-2 file:rounded-lg file:border file:border-slate-300 file:bg-white file:text-slate-900 file:text-xs file:font-semibold hover:file:bg-slate-50"
+                        class="block w-full sm:w-auto text-sm text-slate-700 file:mr-3 file:min-h-11 file:px-4 file:py-2 file:rounded-lg file:border file:border-slate-300 file:bg-white file:text-slate-900 file:text-xs file:font-semibold hover:file:bg-slate-50"
                     >
                     <button
                         type="button"
                         x-show="previewUrl"
                         x-cloak
                         @click="clearSelectedFile()"
-                        class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
                     >
                         Batalkan Pilihan
                     </button>
@@ -342,12 +360,13 @@
 
                 @if ($isEdit && $existingImageUrl)
                     <div class="pt-1">
-                        <label class="inline-flex items-center gap-2.5 min-h-[44px] text-sm font-medium text-[#991B1B]">
+                        <label class="inline-flex items-center gap-2.5 min-h-11 text-sm font-medium text-[#991B1B]">
                             <input
                                 type="checkbox"
                                 name="remove_image"
                                 value="1"
                                 x-model="removeExisting"
+                                @change="if (removeExisting) clearSelectedFile()"
                                 class="w-4 h-4 rounded border-slate-300 text-[#DC2626]"
                             >
                             <span>Hapus gambar produk saat ini</span>
@@ -358,15 +377,15 @@
         </div>
     </div>
 
-    {{-- Active Status Toggle --}}
+    {{-- Toggle status aktif --}}
     <div class="pt-1">
         <input type="hidden" name="is_active" value="0">
-        <label class="inline-flex items-center gap-2.5 min-h-[44px] text-sm font-medium text-slate-800">
+        <label class="inline-flex items-center gap-2.5 min-h-11 text-sm font-medium text-slate-800">
             <input
                 type="checkbox"
                 name="is_active"
                 value="1"
-                {{ old('is_active', $product?->is_active ?? true) ? 'checked' : '' }}
+                {{ filter_var($safeOld('is_active', ($product?->is_active ?? true) ? '1' : '0'), FILTER_VALIDATE_BOOLEAN) ? 'checked' : '' }}
                 class="w-4 h-4 rounded border-slate-300 text-[#0072CE]"
             >
             <span>Produk aktif dan ditampilkan di katalog POS</span>
@@ -376,14 +395,14 @@
     <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-end gap-3">
         <a
             href="{{ route('products.index') }}"
-            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold transition-colors"
+            class="inline-flex items-center justify-center min-h-11 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold transition-colors"
         >
             Batal
         </a>
         <button
             type="submit"
             :disabled="submitting"
-            class="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+            class="inline-flex items-center justify-center min-h-11 px-5 py-2.5 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
         >
             <span x-text="submitting ? 'Menyimpan...' : @js($submitLabel)">{{ $submitLabel }}</span>
         </button>

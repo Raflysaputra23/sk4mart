@@ -60,6 +60,9 @@
             text-align: left;
             vertical-align: top;
         }
+        tr {
+            page-break-inside: avoid;
+        }
         th {
             background-color: #f1f5f9;
             font-weight: bold;

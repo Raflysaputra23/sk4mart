@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class StoreProductRequest extends FormRequest
@@ -45,11 +47,26 @@ class StoreProductRequest extends FormRequest
             $uniqueCodeRule->ignore($ignoreProductId);
         }
 
+        $caseInsensitiveCodeRule = function (string $attribute, mixed $value, Closure $fail) use ($ignoreProductId): void {
+            if (! is_string($value) || $value === '') {
+                return;
+            }
+
+            $exists = DB::table('products')
+                ->whereRaw('LOWER(code) = ?', [mb_strtolower($value)])
+                ->when($ignoreProductId !== null, fn ($query) => $query->where('id', '!=', $ignoreProductId))
+                ->exists();
+
+            if ($exists) {
+                $fail('Kode produk sudah digunakan oleh produk lain.');
+            }
+        };
+
         $inventoryPresence = $requireInventoryFields ? ['required'] : ['sometimes', 'required'];
 
         return [
             'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'code' => ['required', 'string', 'max:30', $uniqueCodeRule],
+            'code' => ['required', 'string', 'max:30', $uniqueCodeRule, $caseInsensitiveCodeRule],
             'name' => ['required', 'string', 'max:150'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'purchase_price' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],

@@ -1,8 +1,13 @@
 @php
-    $oldTab = old('_stock_tab');
-    $oldInProductId = old('product_id');
+    $safeOld = static function (string $key, mixed $default = ''): string {
+        $val = old($key, $default);
+
+        return is_scalar($val) ? (string) $val : (string) $default;
+    };
+
+    $oldTab = $safeOld('_stock_tab', '');
     $initialInProductId = $oldTab === 'in'
-        ? (is_scalar($oldInProductId) ? (string) $oldInProductId : '')
+        ? $safeOld('product_id', '')
         : ($prefillProductId ?? '');
     $hasActiveHistoryFilter = $filters['product_id'] !== ''
         || $filters['type'] !== ''
@@ -45,13 +50,13 @@
             lowStockExpanded: {{ $lowStockProducts->count() <= 8 ? 'true' : 'false' }},
             productsMap: @js($productIndexMap),
             inProductId: @js($initialInProductId),
-            inQuantity: @js($oldTab === 'in' ? (string) old('quantity', '1') : '1'),
-            outProductId: @js($oldTab === 'out' ? (string) old('product_id', '') : ''),
-            outQuantity: @js($oldTab === 'out' ? (string) old('quantity', '1') : '1'),
-            outReason: @js($oldTab === 'out' ? (string) old('reason', '') : ''),
-            outReasonCustomSelected: @js($oldTab === 'out' && trim((string) old('reason', '')) !== '' && !in_array(strtolower(trim((string) old('reason', ''))), ['rusak', 'hilang', 'kedaluwarsa', 'kebutuhan internal'], true)),
-            adjProductId: @js($oldTab === 'adjustment' ? (string) old('product_id', '') : ''),
-            adjActualStock: @js($oldTab === 'adjustment' ? (string) old('actual_stock', '') : ''),
+            inQuantity: @js($oldTab === 'in' ? $safeOld('quantity', '1') : '1'),
+            outProductId: @js($oldTab === 'out' ? $safeOld('product_id', '') : ''),
+            outQuantity: @js($oldTab === 'out' ? $safeOld('quantity', '1') : '1'),
+            outReason: @js($oldTab === 'out' ? $safeOld('reason', '') : ''),
+            outReasonCustomSelected: @js($oldTab === 'out' && trim($safeOld('reason', '')) !== '' && !in_array(strtolower(trim($safeOld('reason', ''))), ['rusak', 'hilang', 'kedaluwarsa', 'kebutuhan internal'], true)),
+            adjProductId: @js($oldTab === 'adjustment' ? $safeOld('product_id', '') : ''),
+            adjActualStock: @js($oldTab === 'adjustment' ? $safeOld('actual_stock', '') : ''),
             inSubmitting: false,
             outSubmitting: false,
             adjSubmitting: false,
@@ -127,9 +132,7 @@
 
             syncAdjDefaultStock() {
                 const product = this.selectedProduct(this.adjProductId);
-                if (product && this.adjActualStock === '') {
-                    this.adjActualStock = String(product.stock);
-                }
+                this.adjActualStock = product ? String(product.stock) : '';
             },
 
             parsedInt(value) {
@@ -141,7 +144,7 @@
             }
         }"
     >
-        {{-- Page Header & Real Inventory Summary --}}
+        {{-- Header dan ringkasan stok --}}
         <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
                 <div class="min-w-0">
@@ -183,7 +186,7 @@
             </div>
         </section>
 
-        {{-- Low-Stock Alert Banner (TC-13) --}}
+        {{-- Peringatan stok menipis --}}
         <section aria-label="Peringatan stok menipis" class="rounded-2xl border overflow-hidden {{ $lowStockProducts->isNotEmpty() ? 'border-amber-300 bg-white' : 'border-emerald-200 bg-white' }}">
             @if ($lowStockProducts->isEmpty())
                 <div class="px-5 py-4 bg-[#DCFCE7] flex flex-wrap items-center justify-between gap-3">
@@ -278,9 +281,9 @@
             @endif
         </section>
 
-        {{-- Tabbed Stock Workspace --}}
+        {{-- Area tab stok --}}
         <section id="stock-workspace" class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-            {{-- Tab Headers --}}
+            {{-- Header tab --}}
             <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/70">
                 <div
                     role="tablist"
@@ -401,7 +404,7 @@
                                         min="1"
                                         max="2147483647"
                                         step="1"
-                                        value="{{ $oldTab === 'in' ? old('quantity', '1') : '1' }}"
+                                        value="{{ $oldTab === 'in' ? $safeOld('quantity', '1') : '1' }}"
                                         x-model="inQuantity"
                                         required
                                         @if ($errors->has('quantity') && $oldTab === 'in')
@@ -452,7 +455,7 @@
                                         aria-describedby="in-description-error"
                                     @endif
                                     class="w-full px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('description') && $oldTab === 'in' ? 'border-red-600' : 'border-slate-300' }}"
-                                >{{ $oldTab === 'in' ? old('description') : '' }}</textarea>
+                                >{{ $oldTab === 'in' ? $safeOld('description', '') : '' }}</textarea>
                                 @if ($errors->has('description') && $oldTab === 'in')
                                     <p id="in-description-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">
                                         {{ $errors->first('description') }}
@@ -533,7 +536,7 @@
                                     @foreach ($products as $product)
                                         <option
                                             value="{{ $product->id }}"
-                                            {{ $oldTab === 'out' && (string) old('product_id') === (string) $product->id ? 'selected' : '' }}
+                                            {{ $oldTab === 'out' && $safeOld('product_id', '') === (string) $product->id ? 'selected' : '' }}
                                         >
                                             {{ $product->name }} ({{ $product->code }}) - Stok: {{ $product->stock }} {{ $product->unit }}{{ ! $product->is_active ? ' [Nonaktif]' : '' }}
                                         </option>
@@ -558,7 +561,7 @@
                                         min="1"
                                         max="2147483647"
                                         step="1"
-                                        value="{{ $oldTab === 'out' ? old('quantity', '1') : '1' }}"
+                                        value="{{ $oldTab === 'out' ? $safeOld('quantity', '1') : '1' }}"
                                         x-model="outQuantity"
                                         required
                                         @if ($errors->has('quantity') && $oldTab === 'out')
@@ -633,7 +636,7 @@
                                     name="reason"
                                     type="text"
                                     maxlength="100"
-                                    value="{{ $oldTab === 'out' ? old('reason', '') : '' }}"
+                                    value="{{ $oldTab === 'out' ? $safeOld('reason', '') : '' }}"
                                     x-model="outReason"
                                     @input="syncOutReasonMode()"
                                     required
@@ -669,7 +672,7 @@
                                         aria-describedby="out-description-error"
                                     @endif
                                     class="w-full px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('description') && $oldTab === 'out' ? 'border-red-600' : 'border-slate-300' }}"
-                                >{{ $oldTab === 'out' ? old('description') : '' }}</textarea>
+                                >{{ $oldTab === 'out' ? $safeOld('description', '') : '' }}</textarea>
                                 @if ($errors->has('description') && $oldTab === 'out')
                                     <p id="out-description-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">
                                         {{ $errors->first('description') }}
@@ -751,7 +754,7 @@
                                     @foreach ($products as $product)
                                         <option
                                             value="{{ $product->id }}"
-                                            {{ $oldTab === 'adjustment' && (string) old('product_id') === (string) $product->id ? 'selected' : '' }}
+                                            {{ $oldTab === 'adjustment' && $safeOld('product_id', '') === (string) $product->id ? 'selected' : '' }}
                                         >
                                             {{ $product->name }} ({{ $product->code }}) - Stok Sistem: {{ $product->stock }} {{ $product->unit }}{{ ! $product->is_active ? ' [Nonaktif]' : '' }}
                                         </option>
@@ -776,7 +779,7 @@
                                         min="0"
                                         max="2147483647"
                                         step="1"
-                                        value="{{ $oldTab === 'adjustment' ? old('actual_stock', '') : '' }}"
+                                        value="{{ $oldTab === 'adjustment' ? $safeOld('actual_stock', '') : '' }}"
                                         x-model="adjActualStock"
                                         required
                                         @if ($errors->has('actual_stock') && $oldTab === 'adjustment')
@@ -834,7 +837,7 @@
                                     name="reason"
                                     type="text"
                                     maxlength="100"
-                                    value="{{ $oldTab === 'adjustment' ? old('reason') : '' }}"
+                                    value="{{ $oldTab === 'adjustment' ? $safeOld('reason', '') : '' }}"
                                     required
                                     placeholder="Contoh: Stok opname mingguan atau koreksi pencatatan"
                                     @if ($errors->has('reason') && $oldTab === 'adjustment')
@@ -865,7 +868,7 @@
                                         aria-describedby="adj-description-error"
                                     @endif
                                     class="w-full px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('description') && $oldTab === 'adjustment' ? 'border-red-600' : 'border-slate-300' }}"
-                                >{{ $oldTab === 'adjustment' ? old('description') : '' }}</textarea>
+                                >{{ $oldTab === 'adjustment' ? $safeOld('description', '') : '' }}</textarea>
                                 @if ($errors->has('description') && $oldTab === 'adjustment')
                                     <p id="adj-description-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">
                                         {{ $errors->first('description') }}
@@ -896,7 +899,7 @@
                 @if ($activeTab !== 'history') x-cloak @endif
                 class="divide-y divide-slate-200"
             >
-                {{-- Filter Bar --}}
+                {{-- Bagian filter --}}
                 <div class="p-5 sm:p-6">
                     <div class="mb-4">
                         <h2 class="text-lg font-bold text-slate-900">Riwayat Pergerakan Stok</h2>
@@ -1011,7 +1014,7 @@
                         @endif
                     </div>
                 @else
-                    {{-- Desktop Table (>= 768px) --}}
+                    {{-- Tabel desktop --}}
                     <div class="hidden md:block overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
@@ -1079,7 +1082,7 @@
                         </table>
                     </div>
 
-                    {{-- Mobile Cards (< 768px) --}}
+                    {{-- Kartu mobile --}}
                     <div class="md:hidden divide-y divide-slate-200">
                         @foreach ($movements as $movement)
                             @php

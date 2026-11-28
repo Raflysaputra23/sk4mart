@@ -29,7 +29,6 @@
         x-data="{
             period: @js($filters['period']),
             dailySeries: @js($report['daily_revenue']),
-            chartInstance: null,
 
             onDateInput() {
                 this.period = 'custom';
@@ -41,12 +40,12 @@
                     return;
                 }
 
-                if (this.chartInstance) {
-                    this.chartInstance.destroy();
-                    this.chartInstance = null;
+                const existingChart = typeof window.Chart.getChart === 'function' ? window.Chart.getChart(canvas) : null;
+                if (existingChart) {
+                    existingChart.destroy();
                 }
 
-                this.chartInstance = new window.Chart(canvas.getContext('2d'), {
+                new window.Chart(canvas.getContext('2d'), {
                     type: 'bar',
                     data: {
                         labels: this.dailySeries.map((row) => row.label),
@@ -93,7 +92,7 @@
             }
         }"
     >
-        {{-- Print-only Header --}}
+        {{-- Header cetak --}}
         <section class="print-only border-b border-slate-300 pb-4 mb-4">
             <p class="text-xl font-bold text-slate-900">{{ $report['store_setting']->store_name }}</p>
             <p class="text-xs text-slate-700">
@@ -101,7 +100,7 @@
             </p>
         </section>
 
-        {{-- Screen Header & Export Actions --}}
+        {{-- Header dan tombol ekspor --}}
         <section class="no-print bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div class="min-w-0">
@@ -117,27 +116,27 @@
                     <button
                         type="button"
                         onclick="window.print()"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold"
                     >
                         Cetak Laporan
                     </button>
                     <a
                         href="{{ route('reports.pdf', $exportParams) }}"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#FEE2E2] border border-red-300 hover:bg-red-200 text-[#991B1B] text-sm font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-[#FEE2E2] border border-red-300 hover:bg-red-200 text-[#991B1B] text-sm font-semibold"
                     >
                         Unduh PDF
                     </a>
                     <a
                         href="{{ route('reports.excel', $exportParams) }}"
-                        class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#DCFCE7] border border-emerald-300 hover:bg-emerald-200 text-[#166534] text-sm font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-[#DCFCE7] border border-emerald-300 hover:bg-emerald-200 text-[#166534] text-sm font-semibold"
                     >
-                        Unduh Excel (.xlsx)
+                        Unduh Excel
                     </a>
                 </div>
             </div>
         </section>
 
-        {{-- Filters --}}
+        {{-- Bagian filter --}}
         <section aria-label="Filter laporan" class="no-print bg-white border border-slate-200 rounded-2xl p-5">
             <form method="GET" action="{{ route('reports.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
                 <div class="min-w-0 lg:col-span-2">
@@ -146,7 +145,7 @@
                         id="report-period"
                         name="period"
                         x-model="period"
-                        class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                        class="w-full min-h-11 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                     >
                         <option value="today">Hari Ini</option>
                         <option value="week">Minggu Ini</option>
@@ -163,7 +162,7 @@
                         name="start_date"
                         value="{{ $filters['start_date'] }}"
                         @change="onDateInput()"
-                        class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                        class="w-full min-h-11 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                     >
                 </div>
 
@@ -175,7 +174,7 @@
                         name="end_date"
                         value="{{ $filters['end_date'] }}"
                         @change="onDateInput()"
-                        class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                        class="w-full min-h-11 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                     >
                 </div>
 
@@ -184,7 +183,7 @@
                     <select
                         id="report-user"
                         name="user_id"
-                        class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                        class="w-full min-h-11 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                     >
                         <option value="">Semua Kasir</option>
                         @foreach ($cashiers as $cashier)
@@ -200,7 +199,7 @@
                     <select
                         id="report-method"
                         name="method"
-                        class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                        class="w-full min-h-11 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                     >
                         <option value="">Semua Metode</option>
                         <option value="cash" @selected($filters['method'] === 'cash')>Tunai</option>
@@ -211,14 +210,14 @@
                 <div class="sm:col-span-2 lg:col-span-12 flex flex-wrap items-center sm:justify-end gap-2 pt-1">
                     <button
                         type="submit"
-                        class="inline-flex items-center justify-center min-h-[44px] px-5 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                        class="inline-flex items-center justify-center min-h-11 px-5 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
                     >
                         Tampilkan Laporan
                     </button>
                     @if ($hasCustomOrSubFilter)
                         <a
                             href="{{ route('reports.index') }}"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold"
                         >
                             Reset Filter
                         </a>
@@ -227,7 +226,7 @@
             </form>
         </section>
 
-        {{-- Primary Revenue & Profit Summary --}}
+        {{-- Ringkasan omzet dan laba --}}
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             <div class="report-print-card lg:col-span-5 min-w-0 rounded-2xl border border-blue-200 bg-[#EFF6FF] p-5 sm:p-6 flex flex-col justify-between">
                 <div>
@@ -298,7 +297,7 @@
             </div>
         </section>
 
-        {{-- Revenue Chart & Inventory Summary --}}
+        {{-- Grafik omzet dan ringkasan stok --}}
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div class="report-print-card lg:col-span-7 min-w-0 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
                 <h2 class="text-base font-bold text-slate-900">
@@ -330,7 +329,7 @@
                     </div>
                     <a
                         href="{{ route('stock.index') }}"
-                        class="no-print inline-flex items-center min-h-[44px] px-3 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-xs font-semibold"
+                        class="no-print inline-flex items-center min-h-11 px-3 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-xs font-semibold"
                     >
                         Kelola Stok
                     </a>
@@ -368,17 +367,29 @@
             </div>
         </section>
 
-        {{-- Top Products --}}
-        <section class="report-print-card bg-white border border-slate-200 rounded-2xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200">
-                <h2 class="text-base font-bold text-slate-900">Produk Terlaris pada Periode Terpilih</h2>
-                <p class="text-xs text-slate-600">Urutan berdasarkan jumlah unit terjual dari transaksi berstatus lunas</p>
+        {{-- Produk terlaris --}}
+        <section id="produk-terlaris" class="report-print-card bg-white border border-slate-200 rounded-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Produk Terlaris pada Periode Terpilih</h2>
+                    <p class="text-xs text-slate-600">Urutan berdasarkan jumlah unit terjual dari transaksi berstatus lunas</p>
+                </div>
+                @if ($report['top_products']->total() > 0)
+                    <p class="no-print text-xs font-medium text-slate-600">
+                        Menampilkan {{ $report['top_products']->firstItem() ?? 0 }}-{{ $report['top_products']->lastItem() ?? 0 }} dari {{ $report['top_products']->total() }} produk
+                    </p>
+                @endif
             </div>
 
-            @if (count($report['top_products']) === 0)
+            @if ($report['top_products']->total() === 0)
                 <div class="p-6 text-center">
                     <p class="text-sm font-semibold text-slate-900">Belum ada produk terjual pada filter ini</p>
                     <p class="mt-1 text-xs text-slate-600">Ubah periode, kasir, atau metode pembayaran untuk melihat data produk terjual.</p>
+                </div>
+            @elseif ($report['top_products']->isEmpty())
+                <div class="p-6 text-center">
+                    <p class="text-sm font-semibold text-slate-900">Tidak ada data pada halaman ini</p>
+                    <p class="mt-1 text-xs text-slate-600">Gunakan navigasi halaman di bawah untuk kembali ke halaman yang tersedia.</p>
                 </div>
             @else
                 <div class="hidden md:block overflow-x-auto">
@@ -421,9 +432,15 @@
                     @endforeach
                 </div>
             @endif
+
+            @if ($report['top_products']->hasPages())
+                <div class="no-print px-5 py-4 border-t border-slate-200">
+                    {{ $report['top_products']->links() }}
+                </div>
+            @endif
         </section>
 
-        {{-- Low Stock Items --}}
+        {{-- Produk stok menipis --}}
         @if ($stockSummary['low_stock_items']->isNotEmpty())
             <section class="report-print-card bg-white border border-slate-200 rounded-2xl overflow-hidden">
                 <div class="px-5 py-4 border-b border-slate-200">
@@ -472,18 +489,32 @@
             </section>
         @endif
 
-        {{-- Completed Transactions List --}}
-        <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200">
-                <h2 class="text-base font-bold text-slate-900">Rincian Transaksi Lunas</h2>
-                <p class="text-xs text-slate-600">Diurutkan berdasarkan waktu pelunasan terbaru</p>
+        {{-- Daftar transaksi selesai --}}
+        <section id="rincian-transaksi" class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Rincian Transaksi Lunas</h2>
+                    <p class="text-xs text-slate-600">Diurutkan berdasarkan waktu pelunasan terbaru</p>
+                </div>
+                @if ($report['transactions']->total() > 0)
+                    <p class="no-print text-xs font-medium text-slate-600">
+                        Menampilkan {{ $report['transactions']->firstItem() ?? 0 }}-{{ $report['transactions']->lastItem() ?? 0 }} dari {{ $report['transactions']->total() }} transaksi
+                    </p>
+                @endif
             </div>
 
-            @if ($report['transactions']->isEmpty())
+            @if ($report['transactions']->total() === 0)
                 <div class="p-8 text-center">
                     <p class="text-sm font-semibold text-slate-900">Tidak ada transaksi lunas pada filter ini</p>
                     <p class="mt-1 text-xs text-slate-600">
                         Transaksi berstatus pending atau dibatalkan dirangkum pada kartu ringkasan di atas dan tidak masuk ke daftar omzet lunas.
+                    </p>
+                </div>
+            @elseif ($report['transactions']->isEmpty())
+                <div class="p-8 text-center">
+                    <p class="text-sm font-semibold text-slate-900">Tidak ada transaksi pada halaman ini</p>
+                    <p class="mt-1 text-xs text-slate-600">
+                        Gunakan navigasi halaman di bawah untuk kembali ke halaman yang tersedia.
                     </p>
                 </div>
             @else
@@ -527,7 +558,7 @@
                                     <td class="no-print px-5 py-3 text-right">
                                         <a
                                             href="{{ route('transactions.show', $sale) }}"
-                                            class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                                            class="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
                                         >
                                             Detail
                                         </a>
@@ -561,13 +592,19 @@
                                 <span>{{ $methodLabel }} ({{ $sale->items->sum('quantity') }} item)</span>
                                 <a
                                     href="{{ route('transactions.show', $sale) }}"
-                                    class="no-print inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold"
+                                    class="no-print inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold"
                                 >
                                     Detail
                                 </a>
                             </div>
                         </div>
                     @endforeach
+                </div>
+            @endif
+
+            @if ($report['transactions']->hasPages())
+                <div class="no-print px-5 py-4 border-t border-slate-200">
+                    {{ $report['transactions']->links() }}
                 </div>
             @endif
         </section>

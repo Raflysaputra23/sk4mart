@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class StoreCategoryRequest extends FormRequest
@@ -43,8 +45,23 @@ class StoreCategoryRequest extends FormRequest
             $uniqueNameRule->ignore($ignoreCategoryId);
         }
 
+        $caseInsensitiveNameRule = function (string $attribute, mixed $value, Closure $fail) use ($ignoreCategoryId): void {
+            if (! is_string($value) || $value === '') {
+                return;
+            }
+
+            $exists = DB::table('categories')
+                ->whereRaw('LOWER(name) = ?', [mb_strtolower($value)])
+                ->when($ignoreCategoryId !== null, fn ($query) => $query->where('id', '!=', $ignoreCategoryId))
+                ->exists();
+
+            if ($exists) {
+                $fail('Nama kategori sudah digunakan.');
+            }
+        };
+
         return [
-            'name' => ['required', 'string', 'max:100', $uniqueNameRule],
+            'name' => ['required', 'string', 'max:100', $uniqueNameRule, $caseInsensitiveNameRule],
             'description' => ['nullable', 'string', 'max:500'],
         ];
     }

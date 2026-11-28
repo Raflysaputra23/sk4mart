@@ -37,13 +37,13 @@
         </button>
     </div>
 
-    <div x-show="rightTab === 'cart'" class="p-4 space-y-4">
-        <template x-if="checkoutError !== ''">
-            <div role="alert" class="rounded-xl border border-red-300 bg-[#FEE2E2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]">
-                <span x-text="checkoutError"></span>
-            </div>
-        </template>
+    <div x-show="checkoutError !== ''" x-cloak class="px-4 pt-4">
+        <div role="alert" class="rounded-xl border border-red-300 bg-[#FEE2E2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]">
+            <span x-text="checkoutError"></span>
+        </div>
+    </div>
 
+    <div x-show="rightTab === 'cart'" class="p-4 space-y-4">
         <template x-if="cart.length === 0">
             <div class="py-10 px-4 text-center border border-dashed border-slate-300 rounded-xl bg-slate-50">
                 <p class="text-sm font-semibold text-slate-900">Keranjang masih kosong</p>

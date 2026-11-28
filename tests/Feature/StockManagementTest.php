@@ -40,7 +40,7 @@ class StockManagementTest extends TestCase
             ->assertSee('Riwayat Pergerakan Stok');
         $this->assertStringNotContainsString("\u{2014}", $page->getContent());
 
-        // Validation rejects quantity < 1 and quantity > int32 max
+        // Tolak jumlah kurang dari 1 atau melebihi batas int32
         $this->actingAs($admin)
             ->from('/stock')
             ->post('/stock/in', [
@@ -66,7 +66,7 @@ class StockManagementTest extends TestCase
         $this->assertSame(10, $product->fresh()->stock);
         $this->assertSame(0, StockMovement::count());
 
-        // Valid stock in (TC-10)
+        // Catat barang masuk yang valid
         $response = $this->actingAs($admin)
             ->from('/stock')
             ->post('/stock/in', [
@@ -94,7 +94,7 @@ class StockManagementTest extends TestCase
             'activity' => 'stock_in',
         ]);
 
-        // Sequential service call records updated stock_before and stock_after
+        // Pemanggilan berurutan mencatat stok sebelum dan sesudah terbaru
         $secondMovement = app(StockService::class)->recordIn($product, 5, null, $admin);
         $this->assertSame(25, $secondMovement->stock_before);
         $this->assertSame(30, $secondMovement->stock_after);
@@ -134,7 +134,7 @@ class StockManagementTest extends TestCase
             ->assertSee('kebutuhan internal')
             ->assertSee('lainnya');
 
-        // Blank/whitespace reason is rejected (BR-07)
+        // Tolak alasan kosong atau hanya spasi
         $this->actingAs($admin)
             ->from('/stock')
             ->post('/stock/out', [
@@ -150,7 +150,7 @@ class StockManagementTest extends TestCase
         $this->assertSame(8, $product->fresh()->stock);
         $this->assertSame(0, StockMovement::count());
 
-        // Quantity exceeding available stock is rejected (TC-11, BR-04)
+        // Tolak jumlah keluar melebihi stok tersedia
         $exceedResponse = $this->actingAs($admin)
             ->from('/stock')
             ->followingRedirects()
@@ -169,7 +169,7 @@ class StockManagementTest extends TestCase
         $this->assertSame(8, $product->fresh()->stock);
         $this->assertSame(0, StockMovement::count());
 
-        // Quantity < 1 and > int32 max are rejected
+        // Tolak jumlah kurang dari 1 dan melebihi batas int32
         $this->actingAs($admin)
             ->from('/stock')
             ->post('/stock/out', [
@@ -192,7 +192,7 @@ class StockManagementTest extends TestCase
             ->assertRedirect('/stock')
             ->assertSessionHasErrors('quantity');
 
-        // Valid stock out reduces stock and records reason (TC-11)
+        // Barang keluar valid mengurangi stok dan mencatat alasan
         $this->actingAs($admin)
             ->from('/stock')
             ->post('/stock/out', [
@@ -238,7 +238,7 @@ class StockManagementTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Missing reason and negative/overflow actual_stock are rejected (BR-04, BR-07)
+        // Tolak alasan kosong dan stok aktual negatif atau overflow
         $this->actingAs($admin)
             ->from('/stock')
             ->post('/stock/adjustment', [
@@ -263,7 +263,7 @@ class StockManagementTest extends TestCase
 
         $this->assertSame(12, $product->fresh()->stock);
 
-        // Adjust upward: 12 -> 17
+        // Penyesuaian naik dari 12 ke 17
         $this->actingAs($admin)
             ->from('/stock')
             ->post('/stock/adjustment', [
@@ -285,7 +285,7 @@ class StockManagementTest extends TestCase
         $this->assertSame('Stok opname mingguan', $upMovement->reason);
         $this->assertStringContainsString('Ditemukan 5 pcs di gudang cadangan', (string) $upMovement->description);
 
-        // Adjust downward: 17 -> 0
+        // Penyesuaian turun dari 17 ke 0
         $this->actingAs($admin)
             ->from('/stock')
             ->post('/stock/adjustment', [
@@ -306,7 +306,7 @@ class StockManagementTest extends TestCase
         $this->assertSame(0, $downMovement->stock_after);
         $this->assertSame('Koreksi fisik rak kosong', $downMovement->reason);
         $this->assertNotEmpty($downMovement->description);
-        // Zero-difference adjustment records cleanly without negative quantity
+        // Penyesuaian selisih nol tetap tercatat tanpa jumlah negatif
         $sameCountMovement = app(StockService::class)->recordAdjustment(
             $product->fresh(),
             0,
@@ -498,19 +498,19 @@ class StockManagementTest extends TestCase
             'created_at' => '2026-11-15 15:00:00',
         ]);
 
-        // Filter by product, type, and date range
+        // Filter berdasarkan produk, jenis, dan rentang tanggal
         $filtered = $this->actingAs($admin)->get('/stock?tab=history&product_id='.$productA->id.'&type=out&start_date=2026-11-14&end_date=2026-11-16');
         $filtered->assertOk()
             ->assertSee('Keluar target filter')
             ->assertDontSee('Masuk hari kemarin')
             ->assertDontSee('Keluar produk B');
 
-        // Malformed array and invalid date query inputs are safely ignored without 500 errors
+        // Input query array dan tanggal tidak valid diabaikan tanpa error 500
         $malformed = $this->actingAs($admin)->get('/stock?tab[]=bad&product_id[]=bad&type[]=bad&start_date=invalid-date&end_date=2026-02-31');
         $malformed->assertOk();
         $this->assertStringNotContainsString("\u{2014}", $malformed->getContent());
 
-        // Add more movement rows and assert bounded query count (zero N+1 queries)
+        // Tambah data mutasi dan pastikan jumlah query tetap terbatas
         for ($i = 0; $i < 12; $i++) {
             StockMovement::create([
                 'product_id' => $i % 2 === 0 ? $productA->id : $productB->id,
@@ -610,13 +610,12 @@ class StockManagementTest extends TestCase
             ]);
         }
 
-        // Dashboard shortcut points to /stock?tab=in&product_id={id}
+        // Tautan dashboard mengarah ke tab barang masuk dengan product_id
         $dashboardResponse = $this->actingAs($admin)->get('/dashboard');
         $dashboardResponse->assertOk()
             ->assertSee(route('stock.index', ['tab' => 'in', 'product_id' => $lowStockProduct->id]));
 
-        // Navigating to /stock?tab=in&product_id={id} preselects the product on Barang Masuk tab
-        // and does NOT filter Riwayat Pergerakan Stok or leak product_id into pagination URLs.
+        // Buka tab masuk memilih produk otomatis tanpa memfilter riwayat atau paginasi
         $stockInShortcut = $this->actingAs($admin)->get("/stock?tab=in&product_id={$lowStockProduct->id}");
         $stockInShortcut->assertOk()
             ->assertSee("activeTab: 'in'", false)
@@ -627,7 +626,7 @@ class StockManagementTest extends TestCase
             ->assertSee('tab=history&amp;page=2', false)
             ->assertDontSee("product_id={$lowStockProduct->id}", false);
 
-        // Validation error old('product_id') takes precedence over query prefill
+        // Nilai lama product_id saat validasi gagal mengalahkan prefill query
         $failedSubmitOther = $this->actingAs($admin)
             ->from("/stock?tab=in&product_id={$lowStockProduct->id}")
             ->followingRedirects()
@@ -654,7 +653,7 @@ class StockManagementTest extends TestCase
             ->assertSee("activeTab: 'in'", false)
             ->assertSee("inProductId: ''", false);
 
-        // Inactive or missing product_id is not preselected for Barang Masuk
+        // Produk nonaktif atau tidak ditemukan tidak dipilih otomatis pada tab masuk
         $this->actingAs($admin)
             ->get("/stock?tab=in&product_id={$inactiveProduct->id}")
             ->assertOk()
@@ -665,7 +664,7 @@ class StockManagementTest extends TestCase
             ->assertOk()
             ->assertSee("inProductId: ''", false);
 
-        // Explicit History filtering by product_id continues to work when tab=history or tab omitted
+        // Filter riwayat berdasarkan product_id tetap berjalan untuk tab history atau bawaan
         $this->actingAs($admin)
             ->get("/stock?tab=history&product_id={$lowStockProduct->id}")
             ->assertOk()

@@ -26,7 +26,15 @@
         default => 'Belum dipilih',
     };
 
-    $initialMethod = old('method', $sale->payment?->method === 'qris' ? 'qris' : 'cash');
+    $safeOld = static function (string $key, mixed $default = ''): string {
+        $val = old($key, $default);
+
+        return is_scalar($val) ? (string) $val : (string) $default;
+    };
+
+    $defaultMethod = $sale->payment?->method === 'qris' ? 'qris' : 'cash';
+    $initialMethodRaw = $safeOld('method', $defaultMethod);
+    $initialMethod = in_array($initialMethodRaw, ['cash', 'qris'], true) ? $initialMethodRaw : $defaultMethod;
     $qrisImageUrl = $storeSetting->qrisImageUrl();
     $shiftIsClosed = $sale->cashShift !== null && ! $sale->cashShift->isOpen();
 @endphp
@@ -36,7 +44,7 @@
         class="space-y-6"
         x-data="{
             method: @js($initialMethod),
-            amountPaid: @js((string) old('amount_paid', '')),
+            amountPaid: @js($safeOld('amount_paid', '')),
             totalAmount: {{ (float) $sale->total_amount }},
             cancelCompletedOpen: @js($errors->has('reason') && $sale->status === 'completed'),
             lastTriggerEl: null,
@@ -171,25 +179,34 @@
         }"
         @keydown.escape.window="closeCancelCompletedModal()"
     >
-        {{-- Header --}}
+        {{-- Bagian header --}}
         <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div class="min-w-0">
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ $sale->invoice_number }}</h1>
-                        <span class="inline-flex items-center px-2.5 py-1 rounded-md border text-xs font-semibold {{ $badge['class'] }}">
-                            {{ $badge['label'] }}
-                        </span>
+                <div class="flex flex-col sm:flex-row sm:items-center items-start gap-3">
+                    <a
+                        href="{{ route('transactions.index') }}"
+                        class="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
+                    >
+                        <x-lucide-chevron-left class="w-4 h-4 shrink-0 hidden sm:inline-block" aria-hidden="true" />
+                        <span class="sm:hidden">Kembali ke Riwayat</span>
+                    </a>
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ $sale->invoice_number }}</h1>
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-md border text-xs font-semibold {{ $badge['class'] }}">
+                                {{ $badge['label'] }}
+                            </span>
+                        </div>
+                        <p class="mt-1 text-sm text-slate-600">
+                            Dibuat: {{ $sale->transaction_date?->format('d M Y, H:i') }}
+                            @if ($sale->payment?->paid_at)
+                                | Dilunasi: {{ $sale->payment->paid_at->format('d M Y, H:i') }}
+                            @endif
+                        </p>
                     </div>
-                    <p class="mt-1 text-sm text-slate-600">
-                        Dibuat: {{ $sale->transaction_date?->format('d M Y, H:i') }}
-                        @if ($sale->payment?->paid_at)
-                            | Dilunasi: {{ $sale->payment->paid_at->format('d M Y, H:i') }}
-                        @endif
-                    </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <div class="shrink-0">
                     @if ($sale->status === 'completed' && $sale->payment?->payment_status === 'paid')
                         <button
                             type="button"
@@ -201,25 +218,11 @@
                             <span x-show="!receiptPrintBusy">Cetak Struk Thermal</span>
                             <span x-show="receiptPrintBusy" x-cloak>Memproses...</span>
                         </button>
-
-                        <a
-                            href="{{ route('transactions.print', $sale) }}"
-                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-blue-200 bg-[#EFF6FF] hover:bg-blue-100 text-[#005BA6] text-sm font-semibold"
-                        >
-                            Cetak via Dialog Sistem
-                        </a>
                     @endif
-
-                    <a
-                        href="{{ route('transactions.index') }}"
-                        class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
-                    >
-                        Kembali ke Riwayat
-                    </a>
                 </div>
             </div>
 
-            {{-- Thermal Receipt Print Status Banner --}}
+            {{-- Status cetak struk --}}
             <template x-if="receiptPrintStatus === 'printing'">
                 <div role="status" class="mt-4 rounded-xl border border-blue-200 bg-[#EFF6FF] px-4 py-3 text-xs font-semibold text-[#005BA6]" x-text="receiptPrintMessage"></div>
             </template>
@@ -268,7 +271,7 @@
             </template>
         </section>
 
-        {{-- Domain / Validation Errors --}}
+        {{-- Pesan error validasi --}}
         @if ($errors->any())
             <div role="alert" class="rounded-2xl border border-red-300 bg-[#FEE2E2] p-4 space-y-1 text-sm text-[#991B1B]">
                 @foreach ($errors->all() as $error)
@@ -277,7 +280,7 @@
             </div>
         @endif
 
-        {{-- Cancellation Audit Notice --}}
+        {{-- Info pembatalan transaksi --}}
         @if ($sale->status === 'cancelled')
             <section class="rounded-2xl border border-red-300 bg-[#FEE2E2] p-5 space-y-1.5 text-sm text-[#991B1B]">
                 <h2 class="font-bold">Transaksi Dibatalkan</h2>
@@ -289,7 +292,7 @@
             </section>
         @endif
 
-        {{-- Metadata Cards --}}
+        {{-- Kartu info transaksi --}}
         <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-1">
                 <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Kasir &amp; Shift</p>
@@ -317,11 +320,11 @@
             <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-1">
                 <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Total Transaksi</p>
                 <p class="text-2xl font-bold text-[#005BA6]">{{ $formatRupiah($sale->total_amount) }}</p>
-                <p class="text-xs text-slate-600">{{ $sale->items->count() }} baris item (harga snapshot)</p>
+                <p class="text-xs text-slate-600">{{ $sale->items->count() }} baris item</p>
             </div>
         </section>
 
-        {{-- Itemized Snapshot Table --}}
+        {{-- Tabel daftar item --}}
         <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-200">
                 <h2 class="text-base font-bold text-slate-900">Rincian Barang</h2>
@@ -378,7 +381,7 @@
             </div>
         </section>
 
-        {{-- Pending Actions: Confirm Payment or Cancel Pending --}}
+        {{-- Aksi konfirmasi bayar atau batal pending --}}
         @if ($sale->status === 'pending')
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 @can('confirmPayment', $sale)
@@ -424,6 +427,7 @@
                                                 min="0"
                                                 step="0.01"
                                                 x-model="amountPaid"
+                                                :disabled="method !== 'cash'"
                                                 :required="method === 'cash'"
                                                 placeholder="Masukkan nominal bayar"
                                                 class="flex-1 min-w-45 min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
@@ -472,8 +476,9 @@
                                             id="detail-qris-ref"
                                             type="text"
                                             name="reference_number"
+                                            :disabled="method !== 'qris'"
                                             maxlength="100"
-                                            value="{{ old('reference_number') }}"
+                                            value="{{ $safeOld('reference_number', '') }}"
                                             placeholder="Contoh: RRN 1234567890"
                                             class="w-full min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
                                         >
@@ -518,7 +523,7 @@
                                         aria-describedby="cancel-pending-reason-error"
                                     @enderror
                                     class="w-full px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('reason') ? 'border-red-600' : 'border-slate-300' }}"
-                                >{{ old('reason') }}</textarea>
+                                >{{ $safeOld('reason', '') }}</textarea>
                                 @error('reason')
                                     <p id="cancel-pending-reason-error" class="mt-1 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
                                 @enderror
@@ -536,7 +541,7 @@
             </div>
         @endif
 
-        {{-- Admin Only: Cancel Completed Sale --}}
+        {{-- Bagian batal transaksi selesai (Admin) --}}
         @if ($sale->status === 'completed')
             @can('cancelCompleted', $sale)
                 <section class="bg-white border border-red-200 rounded-2xl p-5 sm:p-6 space-y-4">
@@ -563,7 +568,7 @@
                     </div>
                 </section>
 
-                {{-- Admin Cancel Completed Modal --}}
+                {{-- Modal batal transaksi selesai --}}
                 <div
                     x-show="cancelCompletedOpen"
                     x-cloak
@@ -602,7 +607,7 @@
                                         aria-describedby="admin-cancel-reason-error"
                                     @enderror
                                     class="w-full px-3.5 py-2 rounded-xl border bg-white text-sm text-slate-900 {{ $errors->has('reason') ? 'border-red-600' : 'border-slate-300' }}"
-                                >{{ old('reason') }}</textarea>
+                                >{{ $safeOld('reason', '') }}</textarea>
                                 @error('reason')
                                     <p id="admin-cancel-reason-error" class="mt-1 text-xs font-medium text-[#991B1B]">{{ $message }}</p>
                                 @enderror

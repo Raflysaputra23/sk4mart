@@ -84,24 +84,34 @@ class ShiftService
      *     cash_sales_total: float,
      *     qris_sales_total: float,
      *     expected_cash: float,
+     *     total_transactions_count: int,
+     *     completed_count: int,
+     *     completed_total: float,
+     *     cancelled_count: int,
+     *     cancelled_total: float,
      *     pending_count: int,
      *     pending_sales: Collection<int, Sale>
      * }
      */
     public function summarize(CashShift $shift): array
     {
-        $paidTotalsByMethod = Sale::query()
+        $totals = Sale::query()
             ->where('sales.cash_shift_id', $shift->id)
-            ->where('sales.status', 'completed')
-            ->join('payments', 'payments.sale_id', '=', 'sales.id')
-            ->where('payments.payment_status', 'paid')
-            ->selectRaw('payments.method, COALESCE(SUM(sales.total_amount), 0) as total')
-            ->groupBy('payments.method')
-            ->pluck('total', 'payments.method');
+            ->leftJoin('payments', 'payments.sale_id', '=', 'sales.id')
+            ->selectRaw("
+                COUNT(sales.id) as total_transactions_count,
+                COALESCE(SUM(CASE WHEN sales.status = 'completed' THEN 1 ELSE 0 END), 0) as completed_count,
+                COALESCE(SUM(CASE WHEN sales.status = 'completed' AND payments.payment_status = 'paid' THEN sales.total_amount ELSE 0 END), 0) as completed_total,
+                COALESCE(SUM(CASE WHEN sales.status = 'cancelled' THEN 1 ELSE 0 END), 0) as cancelled_count,
+                COALESCE(SUM(CASE WHEN sales.status = 'cancelled' THEN sales.total_amount ELSE 0 END), 0) as cancelled_total,
+                COALESCE(SUM(CASE WHEN sales.status = 'completed' AND payments.payment_status = 'paid' AND payments.method = 'cash' THEN sales.total_amount ELSE 0 END), 0) as cash_sales_total,
+                COALESCE(SUM(CASE WHEN sales.status = 'completed' AND payments.payment_status = 'paid' AND payments.method = 'qris' THEN sales.total_amount ELSE 0 END), 0) as qris_sales_total
+            ")
+            ->first();
 
         $openingCash = round((float) $shift->opening_cash, 2);
-        $cashSalesTotal = round((float) ($paidTotalsByMethod['cash'] ?? 0), 2);
-        $qrisSalesTotal = round((float) ($paidTotalsByMethod['qris'] ?? 0), 2);
+        $cashSalesTotal = round((float) ($totals->cash_sales_total ?? 0), 2);
+        $qrisSalesTotal = round((float) ($totals->qris_sales_total ?? 0), 2);
         $expectedCash = round($openingCash + $cashSalesTotal, 2);
 
         $pendingSales = Sale::query()
@@ -117,6 +127,11 @@ class ShiftService
             'cash_sales_total' => $cashSalesTotal,
             'qris_sales_total' => $qrisSalesTotal,
             'expected_cash' => $expectedCash,
+            'total_transactions_count' => (int) ($totals->total_transactions_count ?? 0),
+            'completed_count' => (int) ($totals->completed_count ?? 0),
+            'completed_total' => round((float) ($totals->completed_total ?? 0), 2),
+            'cancelled_count' => (int) ($totals->cancelled_count ?? 0),
+            'cancelled_total' => round((float) ($totals->cancelled_total ?? 0), 2),
             'pending_count' => $pendingSales->count(),
             'pending_sales' => $pendingSales,
         ];
@@ -209,6 +224,13 @@ class ShiftService
             $openingCash = round((float) $lockedShift->opening_cash, 2);
             $expectedCash = round($openingCash + round($cashSalesTotal, 2), 2);
             $difference = round($normalizedClosingCash - $expectedCash, 2);
+
+            if ($expectedCash > self::MAX_CASH_VALUE || abs($difference) > self::MAX_CASH_VALUE) {
+                throw ValidationException::withMessages([
+                    'closing_cash' => 'Total kas shift melebihi batas maksimum penyimpanan sistem.',
+                ]);
+            }
+
             $mergedNotes = $this->mergeShiftNotes($lockedShift->notes, $cleanNotes);
 
             $lockedShift->update([

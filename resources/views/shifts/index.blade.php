@@ -20,12 +20,42 @@
         return 'Rp 0';
     };
 
+    $safeOld = static function (string $key, mixed $default = ''): string {
+        $val = old($key, $default);
+
+        return is_scalar($val) ? (string) $val : (string) $default;
+    };
+
     $hasActiveHistoryFilter = $filters['status'] !== '' || $filters['user_id'] !== '';
+    $hasActiveTxFilter = ($txFilters['search'] ?? '') !== ''
+        || ($txFilters['status'] ?? '') !== ''
+        || ($txFilters['method'] ?? '') !== '';
     $pageTitle = $isInspectingSpecificShift && $focusedShift !== null
         ? 'Detail Shift Kasir #'.$focusedShift->id
         : 'Shift Kasir';
     $pendingCount = (int) ($focusedSummary['pending_count'] ?? 0);
     $pendingSales = $focusedSummary['pending_sales'] ?? collect();
+    $totalTxCount = (int) ($focusedSummary['total_transactions_count'] ?? 0);
+    $completedTxCount = (int) ($focusedSummary['completed_count'] ?? 0);
+    $completedTxTotal = (float) ($focusedSummary['completed_total'] ?? 0);
+    $cancelledTxCount = (int) ($focusedSummary['cancelled_count'] ?? 0);
+    $cancelledTxTotal = (float) ($focusedSummary['cancelled_total'] ?? 0);
+
+    $txStatusBadge = static function (string $status): array {
+        return match ($status) {
+            'completed' => ['label' => 'Lunas', 'class' => 'border-emerald-200 bg-[#DCFCE7] text-[#166534]'],
+            'pending' => ['label' => 'Pending', 'class' => 'border-amber-300 bg-[#FEF3C7] text-[#92400E]'],
+            default => ['label' => 'Dibatalkan', 'class' => 'border-red-300 bg-[#FEE2E2] text-[#991B1B]'],
+        };
+    };
+
+    $isClosedSnapshot = $focusedShift !== null && ! $focusedShift->isOpen() && $focusedShift->expected_cash !== null;
+    $displayExpectedCash = $isClosedSnapshot
+        ? (float) $focusedShift->expected_cash
+        : ($focusedSummary !== null ? (float) $focusedSummary['expected_cash'] : 0.0);
+    $postShiftCashRefundDelta = $isClosedSnapshot && $focusedSummary !== null
+        ? round((float) $focusedShift->expected_cash - (float) $focusedSummary['expected_cash'], 2)
+        : 0.0;
     $expectedCashValue = $focusedSummary !== null ? (float) $focusedSummary['expected_cash'] : 0.0;
 @endphp
 
@@ -33,8 +63,8 @@
     <div
         class="space-y-6"
         x-data="{
-            closingCash: @js((string) old('closing_cash', '')),
-            closingNotes: @js((string) old('notes', '')),
+            closingCash: @js($safeOld('closing_cash', '')),
+            closingNotes: @js($safeOld('notes', '')),
             expectedCash: {{ $expectedCashValue }},
             openSubmitting: false,
             closeSubmitting: false,
@@ -122,28 +152,30 @@
         }"
         @keydown.escape.window="closeCancelPendingModal()"
     >
-        {{-- Page Header --}}
+        {{-- Header halaman --}}
         <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div class="min-w-0">
-                    <h1 class="text-2xl font-bold tracking-tight text-slate-900">
-                        {{ $isInspectingSpecificShift && $focusedShift ? "Detail Shift Kasir #{$focusedShift->id}" : 'Shift Kasir' }}
-                    </h1>
-                    <p class="mt-1 text-sm text-slate-600">
-                        Kelola pembukaan modal laci kasir, pantau ringkasan tunai dan QRIS, serta pastikan tidak ada transaksi pending sebelum menutup shift.
-                    </p>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div class="flex flex-col sm:flex-row sm:items-center items-start gap-3">
                     @if ($isInspectingSpecificShift)
                         <a
                             href="{{ route('shifts.index') }}"
-                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition-colors"
+                            class="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition-colors"
                         >
-                            Kembali ke Ringkasan Shift
+                            <x-lucide-chevron-left class="w-4 h-4 shrink-0 hidden sm:inline-block" />
+                            <span class="sm:hidden">Kembali ke Ringkasan Shift</span>
                         </a>
                     @endif
+                    <div class="min-w-0">
+                        <h1 class="text-2xl font-bold tracking-tight text-slate-900">
+                            {{ $isInspectingSpecificShift && $focusedShift ? "Detail Shift Kasir #{$focusedShift->id}" : 'Shift Kasir' }}
+                        </h1>
+                        <p class="mt-1 text-sm text-slate-600">
+                            Kelola pembukaan modal laci kasir, pantau ringkasan tunai dan QRIS, serta pastikan tidak ada transaksi pending sebelum menutup shift.
+                        </p>
+                    </div>
+                </div>
 
+                <div class="shrink-0">
                     @if ($activeShift)
                         <a
                             href="{{ route('pos.index') }}"
@@ -156,7 +188,7 @@
             </div>
         </section>
 
-        {{-- Primary Shift Workspace --}}
+        {{-- Area utama shift --}}
         @if ($focusedShift !== null && $focusedSummary !== null)
             <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
                 <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -185,7 +217,7 @@
 
                     @if ($focusedShift->isOpen())
                         <div class="shrink-0">
-                            <span class="inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-lg border text-xs font-semibold {{ $pendingCount > 0 ? 'bg-[#FEF3C7] border-amber-300 text-[#92400E]' : 'bg-[#DCFCE7] border-emerald-200 text-[#166534]' }}">
+                            <span class="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 rounded-lg border text-xs font-semibold {{ $pendingCount > 0 ? 'bg-[#FEF3C7] border-amber-300 text-[#92400E]' : 'bg-[#DCFCE7] border-emerald-200 text-[#166534]' }}">
                                 <span class="w-2 h-2 rounded-full {{ $pendingCount > 0 ? 'bg-[#D97706]' : 'bg-[#16A34A]' }}" aria-hidden="true"></span>
                                 <span>{{ $pendingCount > 0 ? "{$pendingCount} Transaksi Pending" : 'Siap Ditutup (0 Pending)' }}</span>
                             </span>
@@ -194,7 +226,7 @@
                 </div>
 
                 <div class="p-5 sm:p-6 space-y-6">
-                    {{-- Shift Financial Breakdown --}}
+                    {{-- Ringkasan kas shift --}}
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                         <div class="lg:col-span-5 min-w-0 rounded-xl border border-blue-200 bg-[#EFF6FF] p-5 flex flex-col justify-between">
                             <div>
@@ -202,12 +234,19 @@
                                     Kas Seharusnya di Laci
                                 </p>
                                 <p class="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-                                    {{ $formatRupiah($focusedSummary['expected_cash']) }}
+                                    {{ $formatRupiah($displayExpectedCash) }}
                                 </p>
                             </div>
-                            <p class="mt-3 text-xs text-[#005BA6]">
-                                Dihitung dari Modal Awal ditambah total Penjualan Tunai Lunas (tidak termasuk uang kembalian atau QRIS).
-                            </p>
+                            <div class="mt-3 space-y-1.5">
+                                <p class="text-xs text-[#005BA6]">
+                                    Dihitung dari Modal Awal ditambah total Penjualan Tunai Lunas (tidak termasuk uang kembalian atau QRIS).
+                                </p>
+                                @if ($postShiftCashRefundDelta >= 0.01)
+                                    <p class="text-xs font-medium text-[#92400E] bg-[#FEF3C7] border border-amber-300 rounded-lg px-2.5 py-1.5">
+                                        Terdapat pembatalan transaksi tunai pasca-shift sebesar {{ $formatRupiah($postShiftCashRefundDelta) }}; saldo rekam tutup shift tidak diubah sesuai kebijakan audit.
+                                    </p>
+                                @endif
+                            </div>
                         </div>
 
                         <div class="lg:col-span-7 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -243,8 +282,43 @@
                         </div>
                     </div>
 
+                    {{-- Ringkasan jumlah transaksi shift --}}
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                            <p class="text-xs font-semibold text-slate-600">Total Transaksi</p>
+                            <p class="mt-1.5 text-lg font-bold text-slate-900">
+                                {{ $totalTxCount }} transaksi
+                            </p>
+                            <p class="mt-0.5 text-xs text-slate-600">
+                                Total omzet lunas: {{ $formatRupiah($completedTxTotal) }}
+                            </p>
+                        </div>
+
+                        <div class="min-w-0 rounded-xl border border-emerald-200 bg-[#DCFCE7]/50 p-4">
+                            <p class="text-xs font-semibold text-[#166534]">Transaksi Lunas</p>
+                            <p class="mt-1.5 text-lg font-bold text-[#166534]">
+                                {{ $completedTxCount }} transaksi
+                            </p>
+                            <p class="mt-0.5 text-xs font-medium text-[#166534]">
+                                {{ $formatRupiah($completedTxTotal) }}
+                            </p>
+                        </div>
+
+                        <div class="min-w-0 rounded-xl border p-4 {{ $cancelledTxCount > 0 ? 'border-red-200 bg-[#FEE2E2]/60' : 'border-slate-200 bg-slate-50/70' }}">
+                            <p class="text-xs font-semibold {{ $cancelledTxCount > 0 ? 'text-[#991B1B]' : 'text-slate-600' }}">
+                                Transaksi Batal
+                            </p>
+                            <p class="mt-1.5 text-lg font-bold {{ $cancelledTxCount > 0 ? 'text-[#991B1B]' : 'text-slate-900' }}">
+                                {{ $cancelledTxCount }} transaksi
+                            </p>
+                            <p class="mt-0.5 text-xs {{ $cancelledTxCount > 0 ? 'text-[#991B1B]' : 'text-slate-600' }}">
+                                {{ $formatRupiah($cancelledTxTotal) }}
+                            </p>
+                        </div>
+                    </div>
+
                     @if ($focusedShift->isOpen())
-                        {{-- Hard-Block Warning & Pending Queue List --}}
+                        {{-- Peringatan dan antrean pending --}}
                         @if ($pendingCount > 0)
                             <div role="region" aria-label="Daftar transaksi pending penghambat tutup shift" class="rounded-xl border border-amber-300 bg-[#FEF3C7] overflow-hidden">
                                 <div class="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-amber-300">
@@ -253,7 +327,7 @@
                                             Penutupan Shift Ditahan: Masih Ada {{ $pendingCount }} Transaksi Pending
                                         </h3>
                                         <p class="mt-1 text-xs sm:text-sm text-[#92400E]">
-                                            Sesuai kebijakan tutup shift wajib bersih, selesaikan atau batalkan seluruh transaksi pending di bawah ini terlebih dahulu, atau gunakan pembatalan massal untuk menutup shift sekarang.
+                                            Sesuai kebijakan, menutup shift harus wajib bersih, selesaikan atau batalkan seluruh transaksi pending di bawah ini terlebih dahulu, atau gunakan pembatalan massal untuk menutup shift sekarang.
                                         </p>
                                     </div>
 
@@ -268,7 +342,7 @@
                                     </div>
                                 </div>
 
-                                {{-- Desktop Pending Table --}}
+                                {{-- Tabel pending desktop --}}
                                 <div class="hidden md:block bg-white overflow-x-auto">
                                     <table class="w-full text-left border-collapse">
                                         <thead>
@@ -457,7 +531,7 @@
                             </div>
                         </div>
                     @else
-                        {{-- Read-Only Closed Shift Reconciliation Details --}}
+                        {{-- Detail rekonsiliasi shift tertutup --}}
                         <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div class="min-w-0">
                                 <p class="text-xs font-semibold text-slate-600">Kas Fisik Akhir</p>
@@ -485,7 +559,7 @@
                 </div>
             </section>
         @else
-            {{-- Open Shift Form when User Has No Active Shift --}}
+            {{-- Form buka shift --}}
             <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
                 <div class="space-y-4">
                     <span class="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 rounded-lg border text-xs font-semibold {{ $activeShift ? 'bg-[#DCFCE7] border-emerald-300 text-[#166534]' : 'bg-[#FEF3C7] border-amber-300 text-[#92400E]' }}">
@@ -525,7 +599,7 @@
                                 max="9999999999.99"
                                 step="0.01"
                                 required
-                                value="{{ old('opening_cash', '0') }}"
+                                value="{{ $safeOld('opening_cash', '0') }}"
                                 placeholder="0"
                                 @if ($errors->has('opening_cash'))
                                     aria-invalid="true"
@@ -558,7 +632,7 @@
                                     aria-describedby="opening-notes-error"
                                 @endif
                                 class="w-full px-3.5 py-2.5 rounded-lg border text-sm text-slate-900 placeholder:text-slate-500 bg-white {{ $errors->has('notes') ? 'border-red-600' : 'border-slate-300' }}"
-                            >{{ old('notes') }}</textarea>
+                            >{{ $safeOld('notes', '') }}</textarea>
                             @if ($errors->has('notes'))
                                 <p id="opening-notes-error" class="mt-1.5 text-xs font-medium text-[#991B1B]">
                                     {{ $errors->first('notes') }}
@@ -580,7 +654,218 @@
             </section>
         @endif
 
-        {{-- Role-Scoped Shift History --}}
+        @if ($isInspectingSpecificShift && $focusedShift !== null && $shiftTransactions !== null)
+            {{-- Riwayat transaksi shift --}}
+            <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                <div class="p-5 sm:p-6 border-b border-slate-200 flex justify-between items-center flex-wrap gap-4">
+                    <div class="min-w-0">
+                        <h2 class="text-lg font-bold text-slate-900">
+                            Riwayat Transaksi Shift #{{ $focusedShift->id }}
+                        </h2>
+                        <p class="mt-1 text-xs sm:text-sm text-slate-600">
+                            Menampilkan seluruh transaksi yang tercatat pada shift {{ $focusedShift->user?->name ?? 'Kasir' }}.
+                        </p>
+                    </div>
+
+                    {{-- Filter transaksi shift --}}
+                    <form method="GET" action="{{ route('shifts.show', $focusedShift) }}" class="flex flex-wrap items-end gap-2.5 w-full lg:w-auto">
+                        <div class="min-w-44 flex-1 sm:flex-none">
+                            <label for="filter-shift-tx-search" class="block text-xs font-semibold text-slate-700 mb-1">
+                                Cari Invoice
+                            </label>
+                            <input
+                                id="filter-shift-tx-search"
+                                name="tx_search"
+                                type="text"
+                                value="{{ $txFilters['search'] ?? '' }}"
+                                placeholder="INV-..."
+                                class="w-full min-h-11 px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white"
+                            >
+                        </div>
+
+                        <div class="min-w-36 flex-1 sm:flex-none">
+                            <label for="filter-shift-tx-status" class="block text-xs font-semibold text-slate-700 mb-1">
+                                Status
+                            </label>
+                            <select
+                                id="filter-shift-tx-status"
+                                name="tx_status"
+                                class="w-full min-h-11 px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white"
+                            >
+                                <option value="">Semua Status</option>
+                                <option value="completed" {{ ($txFilters['status'] ?? '') === 'completed' ? 'selected' : '' }}>Lunas</option>
+                                <option value="pending" {{ ($txFilters['status'] ?? '') === 'pending' ? 'selected' : '' }}>Pending</option>
+                                <option value="cancelled" {{ ($txFilters['status'] ?? '') === 'cancelled' ? 'selected' : '' }}>Dibatalkan</option>
+                            </select>
+                        </div>
+
+                        <div class="min-w-36 flex-1 sm:flex-none">
+                            <label for="filter-shift-tx-method" class="block text-xs font-semibold text-slate-700 mb-1">
+                                Metode
+                            </label>
+                            <select
+                                id="filter-shift-tx-method"
+                                name="tx_method"
+                                class="w-full min-h-11 px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white"
+                            >
+                                <option value="">Semua Metode</option>
+                                <option value="cash" {{ ($txFilters['method'] ?? '') === 'cash' ? 'selected' : '' }}>Tunai</option>
+                                <option value="qris" {{ ($txFilters['method'] ?? '') === 'qris' ? 'selected' : '' }}>QRIS</option>
+                            </select>
+                        </div>
+
+                        <button
+                            type="submit"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
+                        >
+                            Filter
+                        </button>
+
+                        @if ($hasActiveTxFilter)
+                            <a
+                                href="{{ route('shifts.show', $focusedShift) }}"
+                                class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
+                            >
+                                Reset
+                            </a>
+                        @endif
+                    </form>
+                </div>
+
+                @if ($shiftTransactions->isEmpty())
+                    <div class="p-8 sm:p-10 text-center max-w-md mx-auto">
+                        <p class="text-base font-semibold text-slate-900">
+                            {{ $hasActiveTxFilter ? 'Tidak ada transaksi shift yang cocok' : 'Belum ada transaksi pada shift ini' }}
+                        </p>
+                        <p class="mt-1.5 text-sm text-slate-600">
+                            {{ $hasActiveTxFilter
+                                ? 'Ubah pencarian invoice atau filter status maupun metode pembayaran untuk melihat transaksi lainnya.'
+                                : 'Transaksi yang dibuat selama shift kasir ini berjalan akan tampil di daftar ini.' }}
+                        </p>
+                        @if ($hasActiveTxFilter)
+                            <div class="mt-4">
+                                <a
+                                    href="{{ route('shifts.show', $focusedShift) }}"
+                                    class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-sm font-semibold"
+                                >
+                                    Reset Filter Transaksi
+                                </a>
+                            </div>
+                        @endif
+                    </div>
+                @else
+                    {{-- Tabel desktop transaksi shift --}}
+                    <div class="hidden md:block overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 text-sm">
+                            <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">
+                                <tr>
+                                    <th class="px-5 py-3.5">Invoice</th>
+                                    <th class="px-5 py-3.5">Waktu</th>
+                                    <th class="px-5 py-3.5">Kasir</th>
+                                    <th class="px-5 py-3.5">Metode</th>
+                                    <th class="px-5 py-3.5 text-right">Total</th>
+                                    <th class="px-5 py-3.5">Status</th>
+                                    <th class="px-5 py-3.5 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                @foreach ($shiftTransactions as $shiftSale)
+                                    @php
+                                        $txBadge = $txStatusBadge($shiftSale->status);
+                                        $txMethodLabel = match ($shiftSale->payment?->method) {
+                                            'cash' => 'Tunai',
+                                            'qris' => 'QRIS',
+                                            default => 'Belum dipilih',
+                                        };
+                                    @endphp
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="px-5 py-3.5">
+                                            <p class="font-bold text-slate-900">{{ $shiftSale->invoice_number }}</p>
+                                            <p class="text-xs text-slate-600">{{ $shiftSale->items_count }} jenis barang</p>
+                                        </td>
+                                        <td class="px-5 py-3.5 text-slate-700">
+                                            <p>{{ $shiftSale->transaction_date?->format('d M Y, H:i') }}</p>
+                                            @if ($shiftSale->payment?->paid_at)
+                                                <p class="text-xs text-slate-600">Lunas: {{ $shiftSale->payment->paid_at->format('d M Y, H:i') }}</p>
+                                            @endif
+                                        </td>
+                                        <td class="px-5 py-3.5 text-slate-800">
+                                            {{ $shiftSale->user?->name ?? 'Pengguna' }}
+                                        </td>
+                                        <td class="px-5 py-3.5 text-slate-800 font-medium">
+                                            {{ $txMethodLabel }}
+                                        </td>
+                                        <td class="px-5 py-3.5 text-right font-bold text-slate-900">
+                                            {{ $formatRupiah($shiftSale->total_amount) }}
+                                        </td>
+                                        <td class="px-5 py-3.5">
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-md border text-xs font-semibold {{ $txBadge['class'] }}">
+                                                {{ $txBadge['label'] }}
+                                            </span>
+                                        </td>
+                                        <td class="px-5 py-3.5 text-right">
+                                            <a
+                                                href="{{ route('transactions.show', $shiftSale) }}"
+                                                class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-xs font-semibold"
+                                            >
+                                                Detail
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {{-- Kartu mobile transaksi shift --}}
+                    <div class="md:hidden divide-y divide-slate-200">
+                        @foreach ($shiftTransactions as $shiftSale)
+                            @php
+                                $txBadge = $txStatusBadge($shiftSale->status);
+                                $txMethodLabel = match ($shiftSale->payment?->method) {
+                                    'cash' => 'Tunai',
+                                    'qris' => 'QRIS',
+                                    default => 'Belum dipilih',
+                                };
+                            @endphp
+                            <div class="p-4 space-y-3">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <p class="font-bold text-slate-900 truncate">{{ $shiftSale->invoice_number }}</p>
+                                        <p class="text-xs text-slate-600">
+                                            {{ $shiftSale->transaction_date?->format('d M Y, H:i') }} | {{ $shiftSale->user?->name ?? 'Pengguna' }}
+                                        </p>
+                                    </div>
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md border text-xs font-semibold shrink-0 {{ $txBadge['class'] }}">
+                                        {{ $txBadge['label'] }}
+                                    </span>
+                                </div>
+
+                                <div class="flex items-center justify-between gap-2 text-sm">
+                                    <span class="text-slate-600">{{ $txMethodLabel }} ({{ $shiftSale->items_count }} item)</span>
+                                    <span class="font-bold text-slate-900">{{ $formatRupiah($shiftSale->total_amount) }}</span>
+                                </div>
+
+                                <a
+                                    href="{{ route('transactions.show', $shiftSale) }}"
+                                    class="w-full inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-sm font-semibold"
+                                >
+                                    Lihat Detail Transaksi
+                                </a>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    @if ($shiftTransactions->hasPages())
+                        <div class="p-5 border-t border-slate-200">
+                            {{ $shiftTransactions->links() }}
+                        </div>
+                    @endif
+                @endif
+            </section>
+        @endif
+
+        {{-- Riwayat shift --}}
         <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
             <div class="p-5 sm:p-6 border-b border-slate-200 flex justify-between items-center flex-wrap gap-4">
                 <div class="min-w-0">
@@ -668,7 +953,7 @@
                     @endif
                 </div>
             @else
-                {{-- Desktop Table (>= 768px) --}}
+                {{-- Tabel desktop --}}
                 <div class="hidden md:block overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
@@ -745,7 +1030,7 @@
                                     <td class="px-5 py-4 align-top text-right whitespace-nowrap">
                                         <a
                                             href="{{ route('shifts.show', $shiftRow) }}"
-                                            class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold transition-colors"
+                                            class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold transition-colors"
                                         >
                                             {{ $shiftRow->isOpen() ? 'Kelola Shift' : 'Lihat Detail' }}
                                         </a>
@@ -756,7 +1041,7 @@
                     </table>
                 </div>
 
-                {{-- Mobile Cards (< 768px) --}}
+                {{-- Kartu mobile --}}
                 <div class="md:hidden divide-y divide-slate-200">
                     @foreach ($shifts as $shiftRow)
                         @php
@@ -814,7 +1099,7 @@
                             <div>
                                 <a
                                     href="{{ route('shifts.show', $shiftRow) }}"
-                                    class="w-full inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold transition-colors"
+                                    class="w-full inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold transition-colors"
                                 >
                                     {{ $shiftRow->isOpen() ? 'Kelola Shift' : 'Lihat Detail Shift' }}
                                 </a>
@@ -831,7 +1116,7 @@
             @endif
         </section>
 
-        {{-- Bulk Cancel Pending & Close Confirmation Modal --}}
+        {{-- Modal batal pending dan tutup shift --}}
         @if ($focusedShift !== null && $focusedShift->isOpen() && $pendingCount > 0)
             <div
                 x-show="cancelModalOpen"
@@ -843,7 +1128,7 @@
             >
                 <div class="fixed inset-0 bg-slate-900/50" @click="closeCancelPendingModal()" aria-hidden="true"></div>
 
-                <div class="relative z-10 w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-xl p-5 sm:p-6">
+                <div class="relative z-10 w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-xl p-5 sm:p-6">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <h2 id="cancel-pending-modal-title" class="text-lg font-bold text-slate-900">

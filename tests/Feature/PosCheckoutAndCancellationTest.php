@@ -58,7 +58,7 @@ class PosCheckoutAndCancellationTest extends TestCase
             'is_active' => false,
         ]);
 
-        // Without an open shift, /pos surfaces the shift gate and checkout is rejected
+        // Tanpa shift aktif, halaman POS tampilkan gerbang shift dan tolak checkout
         $noShiftPos = $this->actingAs($kasir)->get('/pos');
         $noShiftPos->assertOk()
             ->assertSee('Buka Shift Kasir');
@@ -71,7 +71,7 @@ class PosCheckoutAndCancellationTest extends TestCase
             ],
         ])->assertStatus(422);
 
-        // Opening shift from /pos modal redirects back to /pos
+        // Buka shift dari modal POS kembali mengarah ke /pos
         $this->actingAs($kasir)
             ->from('/pos')
             ->post(route('shifts.open'), [
@@ -84,16 +84,16 @@ class PosCheckoutAndCancellationTest extends TestCase
         $shift = app(ShiftService::class)->getActiveShift($kasir);
         $this->assertNotNull($shift);
 
-        // /pos/products only exposes active products
+        // Endpoint produk POS hanya mengirim produk aktif
         $productsJson = $this->actingAs($kasir)->getJson('/pos/products');
         $productsJson->assertOk()
             ->assertJsonFragment(['code' => 'MKN-001'])
             ->assertJsonMissing(['code' => 'OFF-001']);
 
-        // Checkout with duplicate product_id entries merges quantities and ignores client-supplied price/total
+        // Checkout dengan product_id ganda menggabungkan jumlah dan abaikan harga dari klien
         $response = $this->actingAs($kasir)->postJson('/pos/checkout', [
             'method' => 'cash',
-            'total_amount' => 100, // tampered client field must be ignored (BR-12)
+            'total_amount' => 100, // Field total dari klien harus diabaikan
             'items' => [
                 ['product_id' => $roti->id, 'quantity' => 2, 'price' => 1],
                 ['product_id' => $roti->id, 'quantity' => 1, 'price' => 1],
@@ -130,7 +130,7 @@ class PosCheckoutAndCancellationTest extends TestCase
         $this->assertEquals(0.0, (float) $sale->payment->amount_paid);
         $this->assertEquals(0.0, (float) $sale->payment->change_amount);
 
-        // Inactive product checkout is rejected
+        // Produk nonaktif ditolak saat checkout
         $this->actingAs($kasir)->postJson('/pos/checkout', [
             'method' => 'cash',
             'items' => [
@@ -138,7 +138,7 @@ class PosCheckoutAndCancellationTest extends TestCase
             ],
         ])->assertStatus(422);
 
-        // Stage 1 must NOT deduct stock or create stock_movements (TC-09, BR-05)
+        // Tahap 1 tidak boleh mengurangi stok atau membuat mutasi stok
         $this->assertSame(15, $roti->fresh()->stock);
         $this->assertSame(24, $air->fresh()->stock);
         $this->assertSame(0, StockMovement::count());
@@ -148,7 +148,7 @@ class PosCheckoutAndCancellationTest extends TestCase
             'activity' => 'sale_pending_created',
         ]);
 
-        // Second checkout increments invoice sequence cleanly
+        // Checkout kedua menaikkan nomor urut faktur dengan benar
         $secondResponse = $this->actingAs($kasir)->postJson('/pos/checkout', [
             'method' => 'qris',
             'items' => [
@@ -160,13 +160,13 @@ class PosCheckoutAndCancellationTest extends TestCase
         $this->assertNotSame($sale->invoice_number, $secondInvoice);
         $this->assertStringStartsWith($todayPrefix, $secondInvoice);
 
-        // Pending queue endpoint lists pending sales
+        // Endpoint antrean mengembalikan daftar transaksi pending
         $this->actingAs($kasir)->getJson('/pos/pending')
             ->assertOk()
             ->assertJsonFragment(['invoice_number' => $sale->invoice_number])
             ->assertJsonFragment(['invoice_number' => $secondInvoice]);
 
-        // Pending sale can be cancelled by Kasir with mandatory reason without touching stock
+        // Transaksi pending bisa dibatalkan kasir dengan alasan wajib tanpa ubah stok
         $this->actingAs($kasir)->postJson("/pos/sales/{$secondResponse->json('sale.id')}/cancel-pending", [
             'reason' => '   ',
         ])->assertStatus(422);
@@ -203,10 +203,10 @@ class PosCheckoutAndCancellationTest extends TestCase
 
         $shift = app(ShiftService::class)->open($kasir, 50000);
         $sale = app(SaleService::class)->createPendingCheckout($kasir, $shift, [
-            ['product_id' => $pena->id, 'quantity' => 4], // total = 12000
+            ['product_id' => $pena->id, 'quantity' => 4], // total 12000
         ], 'cash');
 
-        // Insufficient cash tendered (TC-07)
+        // Nominal uang tunai kurang dari tagihan ditolak
         $this->actingAs($kasir)->postJson("/pos/sales/{$sale->id}/confirm-payment", [
             'method' => 'cash',
             'amount_paid' => 10000,
@@ -217,7 +217,7 @@ class PosCheckoutAndCancellationTest extends TestCase
         $this->assertSame(20, $pena->fresh()->stock);
         $this->assertSame(0, StockMovement::count());
 
-        // Sufficient cash tendered with change (TC-05, TC-08)
+        // Nominal tunai cukup berhasil beserta kembaliannya
         $confirmResponse = $this->actingAs($kasir)->postJson("/pos/sales/{$sale->id}/confirm-payment", [
             'method' => 'cash',
             'amount_paid' => 20000,
@@ -281,14 +281,14 @@ class PosCheckoutAndCancellationTest extends TestCase
         StoreSetting::current();
 
         $kasirShift = app(ShiftService::class)->open($kasir, 100000);
-        // Admin has NO personal open shift and can still confirm Kasir's pending QRIS order from /transactions/{sale}
+        // Admin tanpa shift pribadi tetap bisa konfirmasi transaksi QRIS kasir dari halaman detail
         $this->assertNull(app(ShiftService::class)->getActiveShift($admin));
 
         $sale = app(SaleService::class)->createPendingCheckout($kasir, $kasirShift, [
-            ['product_id' => $kopi->id, 'quantity' => 2], // total = 25000
+            ['product_id' => $kopi->id, 'quantity' => 2], // total 25000
         ], 'qris');
 
-        // Admin inspects transaction detail page before confirming
+        // Admin membuka halaman detail transaksi sebelum konfirmasi
         $this->actingAs($admin)->get(route('transactions.show', $sale))
             ->assertOk()
             ->assertSee($sale->invoice_number)
@@ -347,7 +347,7 @@ class PosCheckoutAndCancellationTest extends TestCase
 
         $shift = app(ShiftService::class)->open($kasir, 50000);
 
-        // Stage 1 rejects checkout exceeding available stock (TC-06)
+        // Tahap 1 menolak checkout jika melebihi stok tersedia
         $this->actingAs($kasir)->postJson('/pos/checkout', [
             'method' => 'cash',
             'items' => [
@@ -358,7 +358,7 @@ class PosCheckoutAndCancellationTest extends TestCase
 
         $this->assertSame(0, Sale::count());
 
-        // Stage 2 also rejects confirmation if stock dropped after pending checkout
+        // Tahap 2 juga menolak konfirmasi jika stok turun setelah pending checkout
         $sale = app(SaleService::class)->createPendingCheckout($kasir, $shift, [
             ['product_id' => $keripik->id, 'quantity' => 3],
         ], 'cash');
@@ -378,7 +378,7 @@ class PosCheckoutAndCancellationTest extends TestCase
 
     public function test_second_payment_confirmation_for_last_stock_is_rejected_and_stock_never_goes_negative(): void
     {
-        // Review Focus #1 / TC-16
+        // Uji balapan stok untuk unit terakhir
         $kasirA = User::factory()->create(['role' => 'kasir', 'name' => 'Kasir Satu']);
         $kasirB = User::factory()->create(['role' => 'kasir', 'name' => 'Kasir Dua']);
         $category = Category::create(['name' => 'Elektronik']);
@@ -397,7 +397,7 @@ class PosCheckoutAndCancellationTest extends TestCase
         $shiftA = app(ShiftService::class)->open($kasirA, 100000);
         $shiftB = app(ShiftService::class)->open($kasirB, 100000);
 
-        // Both cashiers create pending sales for the final remaining unit
+        // Kedua kasir membuat transaksi pending untuk unit terakhir yang tersisa
         $saleA = app(SaleService::class)->createPendingCheckout($kasirA, $shiftA, [
             ['product_id' => $flashdisk->id, 'quantity' => 1],
         ], 'cash');
@@ -407,7 +407,7 @@ class PosCheckoutAndCancellationTest extends TestCase
 
         $this->assertSame(1, $flashdisk->fresh()->stock);
 
-        // First confirmation succeeds and takes the last unit
+        // Konfirmasi pertama berhasil mengambil unit terakhir
         $this->actingAs($kasirA)->postJson("/pos/sales/{$saleA->id}/confirm-payment", [
             'method' => 'cash',
             'amount_paid' => 70000,
@@ -416,7 +416,7 @@ class PosCheckoutAndCancellationTest extends TestCase
 
         $this->assertSame(0, $flashdisk->fresh()->stock);
 
-        // Second confirmation for the same last unit is rejected cleanly without negative stock
+        // Konfirmasi kedua untuk unit terakhir ditolak tanpa membuat stok minus
         $this->actingAs($kasirB)->postJson("/pos/sales/{$saleB->id}/confirm-payment", [
             'method' => 'qris',
             'reference_number' => 'QRIS-RACE-02',
@@ -435,7 +435,7 @@ class PosCheckoutAndCancellationTest extends TestCase
 
     public function test_pending_sale_retains_snapshot_price_and_name_when_product_is_updated_before_payment(): void
     {
-        // Review Focus #2 / BR-12
+        // Uji snapshot harga dan nama saat pending checkout
         $kasir = User::factory()->create(['role' => 'kasir']);
         $category = Category::create(['name' => 'Minuman']);
         $jus = Product::create([
@@ -452,10 +452,10 @@ class PosCheckoutAndCancellationTest extends TestCase
 
         $shift = app(ShiftService::class)->open($kasir, 50000);
         $pendingSale = app(SaleService::class)->createPendingCheckout($kasir, $shift, [
-            ['product_id' => $jus->id, 'quantity' => 2], // snapshot total = 15000
+            ['product_id' => $jus->id, 'quantity' => 2], // total snapshot 15000
         ], 'cash');
 
-        // Admin edits product name and raises selling_price while sale is still pending
+        // Admin mengubah nama dan menaikkan harga jual saat transaksi masih pending
         $jus->update([
             'name' => 'Jus Jeruk Spesial Jumbo',
             'selling_price' => 12000,
@@ -480,7 +480,7 @@ class PosCheckoutAndCancellationTest extends TestCase
 
     public function test_cancelling_completed_cash_sale_from_closed_shift_restores_stock_once_without_mutating_closed_shift(): void
     {
-        // Review Focus #5 / TC-12 + BR-11 double cancel blocked
+        // Uji batas pembatalan ganda dan shift tertutup
         $admin = User::factory()->admin()->create(['name' => 'Admin Koreksi']);
         $kasir = User::factory()->create(['role' => 'kasir', 'name' => 'Kasir Shift']);
         $category = Category::create(['name' => 'Alat Tulis']);
@@ -504,13 +504,13 @@ class PosCheckoutAndCancellationTest extends TestCase
 
         $this->assertSame(9, $buku->fresh()->stock);
 
-        // Close shift cleanly (expected_cash = 100000 + 15000 = 115000, closing_cash = 115000, diff = 0)
+        // Tutup shift bersih dengan selisih nol
         $closedShift = app(ShiftService::class)->close($shift, 115000, 'Tutup sore', false, $kasir);
         $this->assertSame('closed', $closedShift->status);
         $this->assertEquals(115000.0, (float) $closedShift->expected_cash);
         $this->assertEquals(0.0, (float) $closedShift->difference);
 
-        // Blank cancellation reason is rejected
+        // Tolak alasan pembatalan kosong
         $this->actingAs($admin)
             ->from(route('transactions.show', $sale))
             ->post(route('transactions.cancel-completed', $sale), [
@@ -519,7 +519,7 @@ class PosCheckoutAndCancellationTest extends TestCase
             ->assertRedirect(route('transactions.show', $sale))
             ->assertSessionHasErrors('reason');
 
-        // Admin cancels completed sale after shift closure
+        // Admin batalkan transaksi selesai setelah shift ditutup
         $cancelResponse = $this->actingAs($admin)
             ->from(route('transactions.show', $sale))
             ->post(route('transactions.cancel-completed', $sale), [
@@ -539,7 +539,7 @@ class PosCheckoutAndCancellationTest extends TestCase
         $this->assertSame('Pelanggan retur barang keesokan hari', $sale->cancellation_reason);
         $this->assertSame('refunded', $payment->payment_status);
 
-        // Stock restored exactly once
+        // Stok kembali tepat satu kali
         $this->assertSame(12, $buku->fresh()->stock);
         $this->assertDatabaseHas('stock_movements', [
             'product_id' => $buku->id,
@@ -552,19 +552,19 @@ class PosCheckoutAndCancellationTest extends TestCase
             'reference_id' => $sale->id,
         ]);
 
-        // Closed shift remains strictly immutable (Review Focus #5)
+        // Shift tertutup tetap tidak berubah angkanya
         $this->assertSame('closed', $closedShift->status);
         $this->assertEquals(115000.0, (float) $closedShift->closing_cash);
         $this->assertEquals(115000.0, (float) $closedShift->expected_cash);
         $this->assertEquals(0.0, (float) $closedShift->difference);
 
-        // Activity log notes post-shift refund
+        // Log aktivitas mencatat pengembalian kas pasca-shift
         $this->assertDatabaseHas('activity_logs', [
             'user_id' => $admin->id,
             'activity' => 'sale_completed_cancelled',
         ]);
 
-        // Second cancellation attempt is blocked (BR-11, TC-12)
+        // Percobaan pembatalan kedua ditolak
         $this->actingAs($admin)
             ->from(route('transactions.show', $sale))
             ->post(route('transactions.cancel-completed', $sale), [
@@ -580,7 +580,7 @@ class PosCheckoutAndCancellationTest extends TestCase
             $this->assertArrayHasKey('sale', $exception->errors());
         }
 
-        // Stock must STILL be 12 and only 1 cancellation movement exists
+        // Stok harus tetap 12 dengan hanya satu mutasi pembatalan
         $this->assertSame(12, $buku->fresh()->stock);
         $this->assertSame(1, StockMovement::where('reference_type', 'sale')->where('reference_id', $sale->id)->where('type', 'cancellation')->count());
     }
@@ -615,7 +615,7 @@ class PosCheckoutAndCancellationTest extends TestCase
             ['product_id' => $snack->id, 'quantity' => 2],
         ], 'qris');
 
-        // Kasir A cannot cancel a completed sale (even their own) via route or service
+        // Kasir A tidak bisa membatalkan transaksi selesai lewat route maupun service
         $this->actingAs($kasirA)
             ->post(route('transactions.cancel-completed', $saleA), [
                 'reason' => 'Kasir coba batalkan transaksi lunas',
@@ -623,7 +623,7 @@ class PosCheckoutAndCancellationTest extends TestCase
             ->assertForbidden();
         $this->assertSame('completed', $saleA->fresh()->status);
 
-        // Kasir A cannot view, confirm, or cancel Kasir B's transaction
+        // Kasir A tidak bisa melihat, konfirmasi, atau membatalkan transaksi Kasir B
         $this->actingAs($kasirA)->get(route('transactions.show', $saleB))->assertForbidden();
         $this->actingAs($kasirA)->postJson("/pos/sales/{$saleB->id}/confirm-payment", [
             'method' => 'qris',
@@ -632,14 +632,14 @@ class PosCheckoutAndCancellationTest extends TestCase
             'reason' => 'Bukan milik saya',
         ])->assertForbidden();
 
-        // /transactions index scopes to own sales for Kasir A and shows all for Admin
+        // Daftar transaksi menampilkan milik sendiri untuk Kasir A dan semua untuk Admin
         $kasirIndex = $this->actingAs($kasirA)->get('/transactions');
         $kasirIndex->assertOk()
             ->assertSee($saleA->invoice_number)
             ->assertDontSee($saleB->invoice_number);
         $this->assertStringNotContainsString("\u{2014}", $kasirIndex->getContent());
 
-        // Malformed query params on /transactions never trigger 500
+        // Parameter query tidak valid di /transactions tidak memicu 500
         $this->actingAs($admin)->get('/transactions?status[]=bad&method[]=bad&start_date=invalid')->assertOk();
 
         $adminIndex = $this->actingAs($admin)->get('/transactions');
@@ -648,14 +648,14 @@ class PosCheckoutAndCancellationTest extends TestCase
             ->assertSee($saleB->invoice_number);
         $this->assertStringNotContainsString("\u{2014}", $adminIndex->getContent());
 
-        // Filter /transactions by status, method, user_id, and invoice search
+        // Filter transaksi berdasarkan status, metode bayar, kasir, dan faktur
         $this->actingAs($admin)
             ->get('/transactions?status=pending&method=qris&user_id='.$kasirB->id.'&search='.$saleB->invoice_number)
             ->assertOk()
             ->assertSee($saleB->invoice_number)
             ->assertDontSee($saleA->invoice_number);
 
-        // Admin can cancel Kasir B's pending transaction via web route; Kasir A gets 403
+        // Admin bisa batalkan transaksi pending Kasir B sedangkan Kasir A ditolak 403
         $this->actingAs($kasirA)
             ->post(route('transactions.cancel-pending', $saleB), ['reason' => 'Tidak sah'])
             ->assertForbidden();
@@ -668,7 +668,7 @@ class PosCheckoutAndCancellationTest extends TestCase
         $this->assertSame('cancelled', $saleB->fresh()->status);
         $this->assertSame('failed', $saleB->payment->fresh()->payment_status);
 
-        // Bounded queries on /pos and /transactions
+        // Jumlah query di /pos dan /transactions tetap terbatas
         $this->actingAs($kasirA);
         DB::flushQueryLog();
         DB::enableQueryLog();
@@ -700,13 +700,13 @@ class PosCheckoutAndCancellationTest extends TestCase
             'is_active' => true,
         ]);
 
-        // /pos cash payment uses step="0.01" and opening cash uses adaptive step="5000" (falls back to 0.01 for arbitrary amounts)
+        // Input bayar tunai POS gunakan step 0.01 dan modal awal pakai step 5000
         $posHtml = $this->actingAs($kasir)->get('/pos')->assertOk()->getContent();
         $this->assertStringNotContainsString('step="100"', $posHtml);
         $this->assertMatchesRegularExpression('/id="pos-opening-cash"[^>]*step="5000"[^>]*:step="step"/s', $posHtml);
         $this->assertMatchesRegularExpression('/id="pos-cash-tendered"[^>]*step="0\.01"/s', $posHtml);
 
-        // Opening shift with non-100-multiple amount succeeds
+        // Buka shift dengan nominal bukan kelipatan 100 tetap berhasil
         $this->actingAs($kasir)
             ->from('/pos')
             ->post(route('shifts.open'), [
@@ -719,17 +719,17 @@ class PosCheckoutAndCancellationTest extends TestCase
         $this->assertNotNull($shift);
         $this->assertEquals(1234.50, (float) $shift->opening_cash);
 
-        // Create pending sale with non-100-multiple total (3550.25)
+        // Buat transaksi pending dengan total pecahan (3550.25)
         $pendingSale = app(SaleService::class)->createPendingCheckout($kasir, $shift, [
             ['product_id' => $penghapus->id, 'quantity' => 1],
         ], 'cash');
 
-        // /transactions/{sale} cash input must also use step="0.01" (not step="100")
+        // Input tunai di detail transaksi juga harus gunakan step 0.01
         $showHtml = $this->actingAs($kasir)->get(route('transactions.show', $pendingSale))->assertOk()->getContent();
         $this->assertStringNotContainsString('step="100"', $showHtml);
         $this->assertMatchesRegularExpression('/id="detail-amount-paid"[^>]*step="0\.01"/s', $showHtml);
 
-        // Submitting exact "Uang Pas" non-100-multiple cash payment via web form succeeds
+        // Bayar tunai uang pas non-kelipatan 100 lewat form web berhasil
         $this->actingAs($kasir)
             ->from(route('transactions.show', $pendingSale))
             ->post(route('transactions.confirm-payment', $pendingSale), [
@@ -746,7 +746,7 @@ class PosCheckoutAndCancellationTest extends TestCase
         $this->assertEquals(0.0, (float) $completedSale->payment->change_amount);
         $this->assertSame(9, $penghapus->fresh()->stock);
 
-        // Also verify non-100-multiple cash payment with non-100-multiple change via POS JSON endpoint
+        // Cek bayar tunai dan kembalian pecahan lewat endpoint JSON POS
         $secondSale = app(SaleService::class)->createPendingCheckout($kasir, $shift, [
             ['product_id' => $penghapus->id, 'quantity' => 1],
         ], 'cash');
@@ -760,5 +760,31 @@ class PosCheckoutAndCancellationTest extends TestCase
             ->assertJsonPath('sale.status', 'completed')
             ->assertJsonPath('sale.payment.amount_paid', 4000.75)
             ->assertJsonPath('sale.payment.change_amount', 450.5);
+    }
+
+    public function test_pos_qris_expand_button_and_zoom_modal_render_only_when_qris_image_exists(): void
+    {
+        $kasir = User::factory()->create(['role' => 'kasir', 'name' => 'Kasir QRIS']);
+        $setting = StoreSetting::current();
+        $setting->update(['qris_image' => null]);
+
+        $withoutQris = $this->actingAs($kasir)->get('/pos')->assertOk();
+        $withoutQris->assertDontSee('openQrisZoomModal', false)
+            ->assertDontSee('qris-zoom-modal-title', false);
+
+        $setting->update(['qris_image' => 'store/qris/sample-qris.png']);
+        $qrisUrl = $setting->fresh()->qrisImageUrl();
+        $this->assertNotNull($qrisUrl);
+
+        $withQris = $this->actingAs($kasir)->get('/pos')->assertOk();
+        $html = $withQris->getContent();
+
+        $withQris->assertSee('openQrisZoomModal($el)', false)
+            ->assertSee('aria-label="Perbesar gambar QRIS"', false)
+            ->assertSee('id="qris-zoom-modal-title"', false)
+            ->assertSee('closeQrisZoomModal()', false)
+            ->assertSee('aria-label="Tutup perbesaran QRIS"', false)
+            ->assertSee($qrisUrl, false);
+        $this->assertStringNotContainsString("\u{2014}", $html);
     }
 }

@@ -9,19 +9,21 @@
 <x-layouts.app title="Tambah Pengguna">
     <div class="space-y-6">
         <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex flex-col sm:flex-row sm:items-center items-start gap-3">
+                <a
+                    href="{{ route('users.index') }}"
+                    class="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold shrink-0"
+                >
+                    <x-lucide-chevron-left class="w-4 h-4 shrink-0 hidden sm:inline-block" />
+                    <span class="sm:hidden">Kembali ke Daftar Pengguna</span>
+                </a>
+
                 <div>
                     <h1 class="text-2xl font-bold tracking-tight text-slate-900">Tambah Pengguna Baru</h1>
                     <p class="mt-1 text-sm text-slate-600">
                         Buat akun Admin atau Kasir baru untuk mengakses sistem kasir SK4MART.
                     </p>
                 </div>
-                <a
-                    href="{{ route('users.index') }}"
-                    class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold shrink-0"
-                >
-                    Kembali
-                </a>
             </div>
         </section>
 

@@ -29,6 +29,9 @@
                 @csrf
 
                 <div>
+                    @php
+                        $safeOldUsername = is_scalar(old('username')) ? (string) old('username') : '';
+                    @endphp
                     <label for="username" class="block text-sm font-semibold text-slate-900 mb-1.5">
                         Username
                     </label>
@@ -36,7 +39,7 @@
                         id="username"
                         name="username"
                         type="text"
-                        value="{{ old('username') }}"
+                        value="{{ $safeOldUsername }}"
                         autocomplete="username"
                         required
                         autofocus

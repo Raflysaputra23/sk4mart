@@ -62,7 +62,9 @@ Route::get('/icons/{icon}', function (string $icon) {
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:15,1')
+        ->name('login.attempt');
 });
 
 Route::middleware('auth')->group(function () {
@@ -74,37 +76,37 @@ Route::middleware('auth')->group(function () {
         Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 
         Route::get('/shifts', [ShiftController::class, 'index'])->name('shifts.index');
-        Route::get('/shifts/{cashShift}', [ShiftController::class, 'show'])->whereNumber('cashShift')->name('shifts.show');
+        Route::get('/shifts/{cashShift}', [ShiftController::class, 'show'])->where('cashShift', '[0-9]{1,18}')->name('shifts.show');
         Route::post('/shifts/open', [ShiftController::class, 'open'])->name('shifts.open');
-        Route::post('/shifts/{cashShift}/close', [ShiftController::class, 'close'])->whereNumber('cashShift')->name('shifts.close');
+        Route::post('/shifts/{cashShift}/close', [ShiftController::class, 'close'])->where('cashShift', '[0-9]{1,18}')->name('shifts.close');
 
         Route::get('/pos', [PosController::class, 'index'])->name('pos.index');
         Route::get('/pos/products', [PosController::class, 'products'])->name('pos.products');
         Route::get('/pos/pending', [PosController::class, 'pending'])->name('pos.pending');
         Route::post('/pos/checkout', [PosController::class, 'checkout'])->name('pos.checkout');
-        Route::post('/pos/sales/{sale}/confirm-payment', [PosController::class, 'confirmPayment'])->whereNumber('sale')->name('pos.sales.confirm-payment');
-        Route::post('/pos/sales/{sale}/cancel-pending', [PosController::class, 'cancelPending'])->whereNumber('sale')->name('pos.sales.cancel-pending');
+        Route::post('/pos/sales/{sale}/confirm-payment', [PosController::class, 'confirmPayment'])->where('sale', '[0-9]{1,18}')->name('pos.sales.confirm-payment');
+        Route::post('/pos/sales/{sale}/cancel-pending', [PosController::class, 'cancelPending'])->where('sale', '[0-9]{1,18}')->name('pos.sales.cancel-pending');
 
         Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
-        Route::get('/transactions/{sale}', [TransactionController::class, 'show'])->whereNumber('sale')->name('transactions.show');
-        Route::get('/transactions/{sale}/receipt-data', [ReceiptController::class, 'data'])->whereNumber('sale')->name('transactions.receipt-data');
-        Route::get('/transactions/{sale}/print', [ReceiptController::class, 'print'])->whereNumber('sale')->name('transactions.print');
-        Route::post('/transactions/{sale}/confirm-payment', [TransactionController::class, 'confirmPayment'])->whereNumber('sale')->name('transactions.confirm-payment');
-        Route::post('/transactions/{sale}/cancel-pending', [TransactionController::class, 'cancelPending'])->whereNumber('sale')->name('transactions.cancel-pending');
+        Route::get('/transactions/{sale}', [TransactionController::class, 'show'])->where('sale', '[0-9]{1,18}')->name('transactions.show');
+        Route::get('/transactions/{sale}/receipt-data', [ReceiptController::class, 'data'])->where('sale', '[0-9]{1,18}')->name('transactions.receipt-data');
+        Route::get('/transactions/{sale}/print', [ReceiptController::class, 'print'])->where('sale', '[0-9]{1,18}')->name('transactions.print');
+        Route::post('/transactions/{sale}/confirm-payment', [TransactionController::class, 'confirmPayment'])->where('sale', '[0-9]{1,18}')->name('transactions.confirm-payment');
+        Route::post('/transactions/{sale}/cancel-pending', [TransactionController::class, 'cancelPending'])->where('sale', '[0-9]{1,18}')->name('transactions.cancel-pending');
     });
 
     Route::middleware('role:admin')->group(function () {
-        Route::post('/transactions/{sale}/cancel-completed', [TransactionController::class, 'cancelCompleted'])->whereNumber('sale')->name('transactions.cancel-completed');
+        Route::post('/transactions/{sale}/cancel-completed', [TransactionController::class, 'cancelCompleted'])->where('sale', '[0-9]{1,18}')->name('transactions.cancel-completed');
         Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
-        Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->whereNumber('product')->name('products.edit');
-        Route::put('/products/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('products.update');
-        Route::delete('/products/{product}', [ProductController::class, 'destroy'])->whereNumber('product')->name('products.destroy');
+        Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->where('product', '[0-9]{1,18}')->name('products.edit');
+        Route::put('/products/{product}', [ProductController::class, 'update'])->where('product', '[0-9]{1,18}')->name('products.update');
+        Route::delete('/products/{product}', [ProductController::class, 'destroy'])->where('product', '[0-9]{1,18}')->name('products.destroy');
 
         Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
         Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
-        Route::put('/categories/{category}', [CategoryController::class, 'update'])->whereNumber('category')->name('categories.update');
-        Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->whereNumber('category')->name('categories.destroy');
+        Route::put('/categories/{category}', [CategoryController::class, 'update'])->where('category', '[0-9]{1,18}')->name('categories.update');
+        Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->where('category', '[0-9]{1,18}')->name('categories.destroy');
 
         Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
         Route::post('/stock/in', [StockController::class, 'storeIn'])->name('stock.in');
@@ -121,9 +123,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
-        Route::get('/users/{user}/edit', [UserController::class, 'edit'])->whereNumber('user')->name('users.edit');
-        Route::put('/users/{user}', [UserController::class, 'update'])->whereNumber('user')->name('users.update');
-        Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->whereNumber('user')->name('users.reset-password');
+        Route::get('/users/{user}/edit', [UserController::class, 'edit'])->where('user', '[0-9]{1,18}')->name('users.edit');
+        Route::put('/users/{user}', [UserController::class, 'update'])->where('user', '[0-9]{1,18}')->name('users.update');
+        Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->where('user', '[0-9]{1,18}')->name('users.reset-password');
 
         Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
     });

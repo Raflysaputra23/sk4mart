@@ -56,7 +56,7 @@ class Product extends Model
     }
 
     /**
-     * Scope query to active catalog products only.
+     * Filter produk aktif.
      */
     public function scopeActive(Builder $query): Builder
     {

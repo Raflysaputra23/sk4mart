@@ -185,7 +185,7 @@ class StockController extends Controller
 
     private function safeDate(string $value): ?Carbon
     {
-        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) || (int) substr($value, 0, 4) < 1) {
             return null;
         }
 

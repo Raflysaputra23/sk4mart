@@ -14,13 +14,12 @@ use Illuminate\Support\Facades\DB;
 class ReportService
 {
     /**
-     * Build complete sales and inventory analytics for the requested filters.
-     * Completed sales are attributed strictly by payments.paid_at.
+     * Susun laporan penjualan dan stok berdasarkan tanggal bayar.
      *
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
-    public function build(array $filters = []): array
+    public function build(array $filters = [], bool $paginateTables = false, int $perPage = 10): array
     {
         $now = now();
 
@@ -94,7 +93,7 @@ class ReportService
 
         $grossProfitEstimate = round((float) ($grossProfitRow->gross_profit_estimate ?? 0), 2);
 
-        $topProducts = DB::table('sale_items')
+        $topProductsQuery = DB::table('sale_items')
             ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
             ->join('payments', 'payments.sale_id', '=', 'sales.id')
             ->leftJoin('products', 'products.id', '=', 'sale_items.product_id')
@@ -116,21 +115,19 @@ class ReportService
             ')
             ->orderByDesc('total_quantity')
             ->orderByDesc('total_revenue')
-            ->limit(20)
-            ->get()
-            ->map(fn (object $row): array => [
-                'product_id' => (int) $row->product_id,
-                'product_code' => (string) ($row->product_code ?? '-'),
-                'product_name' => (string) $row->product_name,
-                'unit' => (string) ($row->unit ?? 'pcs'),
-                'total_quantity' => (int) $row->total_quantity,
-                'total_revenue' => round((float) $row->total_revenue, 2),
-                'gross_profit_estimate' => round((float) $row->gross_profit_estimate, 2),
-            ])
-            ->values()
-            ->all();
+            ->orderBy('sale_items.product_id');
 
-        $transactions = Sale::query()
+        $mapTopProductRow = fn (object $row): array => [
+            'product_id' => (int) $row->product_id,
+            'product_code' => (string) ($row->product_code ?? '-'),
+            'product_name' => (string) $row->product_name,
+            'unit' => (string) ($row->unit ?? 'pcs'),
+            'total_quantity' => (int) $row->total_quantity,
+            'total_revenue' => round((float) $row->total_revenue, 2),
+            'gross_profit_estimate' => round((float) $row->gross_profit_estimate, 2),
+        ];
+
+        $transactionsQuery = Sale::query()
             ->with(['user', 'payment', 'items'])
             ->join('payments', 'payments.sale_id', '=', 'sales.id')
             ->where('sales.status', 'completed')
@@ -141,8 +138,41 @@ class ReportService
             ->when($method !== '', fn ($query) => $query->where('payments.method', $method))
             ->orderByDesc('payments.paid_at')
             ->orderByDesc('sales.id')
-            ->select('sales.*')
-            ->get();
+            ->select('sales.*');
+
+        if ($paginateTables) {
+            $perPage = max(1, $perPage);
+            $topPage = $this->resolveSafePage($filters['top_page'] ?? null);
+            $txPage = $this->resolveSafePage($filters['tx_page'] ?? null);
+            $basePaginationParams = array_filter([
+                'period' => $period,
+                'start_date' => $period === 'custom' ? $rangeStart->format('Y-m-d') : '',
+                'end_date' => $period === 'custom' ? $rangeEnd->format('Y-m-d') : '',
+                'user_id' => $userId !== null ? (string) $userId : '',
+                'method' => $method,
+            ], fn (string $val): bool => $val !== '');
+
+            $topProducts = $topProductsQuery
+                ->paginate($perPage, ['*'], 'top_page', $topPage)
+                ->through($mapTopProductRow)
+                ->appends(array_merge($basePaginationParams, $txPage > 1 ? ['tx_page' => $txPage] : []))
+                ->fragment('produk-terlaris');
+
+            // Pakai sales.* agar id transaksi tidak tertimpa payments.id dari join
+            $transactions = $transactionsQuery
+                ->paginate($perPage, ['sales.*'], 'tx_page', $txPage, $completedCount)
+                ->appends(array_merge($basePaginationParams, $topPage > 1 ? ['top_page' => $topPage] : []))
+                ->fragment('rincian-transaksi');
+        } else {
+            $topProducts = $topProductsQuery
+                ->limit(20)
+                ->get()
+                ->map($mapTopProductRow)
+                ->values()
+                ->all();
+
+            $transactions = $transactionsQuery->get();
+        }
 
         $dailyRevenue = $this->buildDailySeries($rangeStart, $rangeEnd, $userId, $method);
 
@@ -350,6 +380,18 @@ class ReportService
         };
     }
 
+    private function resolveSafePage(mixed $value): int
+    {
+        $raw = $this->safeScalarString($value);
+        if (! ctype_digit($raw)) {
+            return 1;
+        }
+
+        $page = (int) $raw;
+
+        return $page >= 1 && $page <= 100000 ? $page : 1;
+    }
+
     private function safeScalarString(mixed $value): string
     {
         return is_scalar($value) ? trim((string) $value) : '';
@@ -357,7 +399,7 @@ class ReportService
 
     private function parseDate(string $value): ?Carbon
     {
-        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) || (int) substr($value, 0, 4) < 1) {
             return null;
         }
 

@@ -27,12 +27,17 @@ class ConfirmPaymentRequest extends FormRequest
             $merged['method'] = strtolower(trim($this->input('method')));
         }
 
-        if ($this->has('amount_paid') && is_string($this->input('amount_paid'))) {
+        $effectiveMethod = $merged['method'] ?? $this->input('method');
+        if ($effectiveMethod === 'qris') {
+            $merged['amount_paid'] = null;
+        } elseif ($this->has('amount_paid') && is_string($this->input('amount_paid'))) {
             $trimmedAmount = trim($this->input('amount_paid'));
             $merged['amount_paid'] = $trimmedAmount === '' ? null : $trimmedAmount;
         }
 
-        if ($this->has('reference_number') && is_string($this->input('reference_number'))) {
+        if ($effectiveMethod === 'cash') {
+            $merged['reference_number'] = null;
+        } elseif ($this->has('reference_number') && is_string($this->input('reference_number'))) {
             $trimmedRef = trim($this->input('reference_number'));
             $merged['reference_number'] = $trimmedRef === '' ? null : $trimmedRef;
         }
@@ -50,13 +55,14 @@ class ConfirmPaymentRequest extends FormRequest
         return [
             'method' => ['required', 'string', Rule::in(['cash', 'qris'])],
             'amount_paid' => [
-                Rule::requiredIf(fn (): bool => $this->input('method') === 'cash'),
+                'exclude_unless:method,cash',
+                'required',
                 'nullable',
                 'numeric',
                 'min:0',
                 'max:9999999999.99',
             ],
-            'reference_number' => ['nullable', 'string', 'max:100'],
+            'reference_number' => ['exclude_unless:method,qris', 'nullable', 'string', 'max:100'],
         ];
     }
 

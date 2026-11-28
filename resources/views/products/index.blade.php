@@ -1,4 +1,11 @@
 @php
+    $formatRupiah = static function (float|int|string|null $value): string {
+        $amount = (float) ($value ?? 0);
+        $decimals = abs($amount - round($amount)) > 0.001 ? 2 : 0;
+
+        return 'Rp '.number_format($amount, $decimals, ',', '.');
+    };
+
     $hasActiveFilter = $filters['search'] !== ''
         || $filters['category_id'] !== ''
         || $filters['stock_status'] !== ''
@@ -42,7 +49,7 @@
             @keydown.escape.window="closeDeleteModal()"
         @endif
     >
-        {{-- Page Header --}}
+        {{-- Header halaman --}}
         <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div class="min-w-0">
@@ -60,24 +67,23 @@
                     <div class="flex flex-wrap items-center gap-2.5 shrink-0">
                         <a
                             href="{{ route('categories.index') }}"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition-colors"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition-colors"
                         >
                             Kelola Kategori
                         </a>
                         <a
                             href="{{ route('products.create') }}"
-                            class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
                         >
-                            <x-lucide-plus class="w-4 h-4 shrink-0" aria-hidden="true" />
                             <span>Tambah Produk</span>
                         </a>
                     </div>
                 @endif
             </div>
 
-            {{-- Real Catalog Summary Strip --}}
+            {{-- Ringkasan katalog --}}
             <div class="mt-5 pt-4 border-t border-slate-200 flex flex-wrap items-center gap-3">
-                <span class="inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] text-xs font-semibold">
+                <span class="inline-flex items-center gap-2 min-h-11 px-3 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] text-xs font-semibold">
                     <span class="w-2 h-2 rounded-full bg-[#0072CE]" aria-hidden="true"></span>
                     <span>Produk Aktif: {{ $stats['active'] }}</span>
                 </span>
@@ -88,7 +94,7 @@
                         'category_id' => $filters['category_id'] !== '' ? $filters['category_id'] : null,
                         'search' => $filters['search'] !== '' ? $filters['search'] : null,
                     ], fn ($value): bool => $value !== null)) }}"
-                    class="inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border text-xs font-semibold transition-colors {{ $stats['low_stock'] > 0 ? 'bg-[#FEF3C7] border-amber-300 text-[#92400E] hover:bg-amber-100' : 'bg-[#DCFCE7] border-emerald-200 text-[#166534] hover:bg-emerald-100' }}"
+                    class="inline-flex items-center gap-2 min-h-11 px-3 py-2 rounded-lg border text-xs font-semibold transition-colors {{ $stats['low_stock'] > 0 ? 'bg-[#FEF3C7] border-amber-300 text-[#92400E] hover:bg-amber-100' : 'bg-[#DCFCE7] border-emerald-200 text-[#166534] hover:bg-emerald-100' }}"
                 >
                     <span class="w-2 h-2 rounded-full {{ $stats['low_stock'] > 0 ? 'bg-[#D97706]' : 'bg-[#16A34A]' }}" aria-hidden="true"></span>
                     <span>Stok Menipis: {{ $stats['low_stock'] }}</span>
@@ -97,7 +103,7 @@
                 @if ($isAdmin && $stats['inactive'] > 0)
                     <a
                         href="{{ route('products.index', ['status' => $filters['status'] === 'inactive' ? 'all' : 'inactive']) }}"
-                        class="inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200 text-xs font-semibold transition-colors"
+                        class="inline-flex items-center gap-2 min-h-11 px-3 py-2 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200 text-xs font-semibold transition-colors"
                     >
                         <span>Nonaktif: {{ $stats['inactive'] }}</span>
                     </a>
@@ -105,7 +111,7 @@
             </div>
         </section>
 
-        {{-- Search & Filter Bar --}}
+        {{-- Pencarian dan filter --}}
         <section aria-label="Filter produk" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
             <form method="GET" action="{{ route('products.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
                 <div class="min-w-0 sm:col-span-2 {{ $isAdmin ? 'lg:col-span-4' : 'lg:col-span-5' }}">
@@ -118,7 +124,7 @@
                         type="search"
                         value="{{ $filters['search'] }}"
                         placeholder="Ketik nama atau kode barang..."
-                        class="w-full min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 placeholder:text-slate-500 bg-white"
+                        class="w-full min-h-11 px-3.5 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 placeholder:text-slate-500 bg-white"
                     >
                 </div>
 
@@ -129,7 +135,7 @@
                     <select
                         id="filter-category"
                         name="category_id"
-                        class="w-full min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white"
+                        class="w-full min-h-11 px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white"
                     >
                         <option value="">Semua Kategori</option>
                         @foreach ($categories as $category)
@@ -147,7 +153,7 @@
                     <select
                         id="filter-stock"
                         name="stock_status"
-                        class="w-full min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white"
+                        class="w-full min-h-11 px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white"
                     >
                         <option value="">Semua Stok</option>
                         <option value="low" {{ $filters['stock_status'] === 'low' ? 'selected' : '' }}>Stok Menipis</option>
@@ -163,7 +169,7 @@
                         <select
                             id="filter-status"
                             name="status"
-                            class="w-full min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white"
+                            class="w-full min-h-11 px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white"
                         >
                             <option value="all" {{ $filters['status'] === 'all' ? 'selected' : '' }}>Semua Status</option>
                             <option value="active" {{ $filters['status'] === 'active' ? 'selected' : '' }}>Aktif Saja</option>
@@ -175,14 +181,14 @@
                 <div class="sm:col-span-2 lg:col-span-12 flex flex-wrap items-center sm:justify-end gap-2">
                     <button
                         type="submit"
-                        class="flex-1 sm:flex-none min-w-[110px] inline-flex items-center justify-center min-h-[44px] px-5 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
+                        class="flex-1 sm:flex-none min-w-27.5 inline-flex items-center justify-center min-h-11 px-5 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
                     >
                         Filter
                     </button>
                     @if ($hasActiveFilter)
                         <a
                             href="{{ route('products.index') }}"
-                            class="flex-1 sm:flex-none min-w-[96px] inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
+                            class="flex-1 sm:flex-none min-w-24 inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
                         >
                             Reset
                         </a>
@@ -191,7 +197,7 @@
             </form>
         </section>
 
-        {{-- Product Catalog List --}}
+        {{-- Daftar produk --}}
         <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
             @if ($products->isEmpty())
                 <div class="p-10 text-center max-w-md mx-auto">
@@ -209,14 +215,14 @@
                         @if ($hasActiveFilter)
                             <a
                                 href="{{ route('products.index') }}"
-                                class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-sm font-semibold"
+                                class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg bg-[#EFF6FF] text-[#005BA6] hover:bg-blue-100 text-sm font-semibold"
                             >
                                 Reset Filter
                             </a>
                         @elseif ($isAdmin)
                             <a
                                 href="{{ route('products.create') }}"
-                                class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
+                                class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold"
                             >
                                 Tambah Produk Pertama
                             </a>
@@ -224,7 +230,7 @@
                     </div>
                 </div>
             @else
-                {{-- Desktop Table (>= 768px) --}}
+                {{-- Tabel desktop --}}
                 <div class="hidden md:block overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
@@ -263,11 +269,11 @@
                                     </td>
                                     <td class="px-4 py-4 align-middle whitespace-nowrap">
                                         <p class="font-semibold text-slate-900">
-                                            Rp {{ number_format((float) $product->selling_price, 0, ',', '.') }}
+                                            {{ $formatRupiah($product->selling_price) }}
                                         </p>
                                         @if ($isAdmin)
                                             <p class="text-xs text-slate-600 mt-0.5">
-                                                Beli: Rp {{ number_format((float) $product->purchase_price, 0, ',', '.') }}
+                                                Beli: {{ $formatRupiah($product->purchase_price) }}
                                             </p>
                                         @endif
                                     </td>
@@ -315,22 +321,24 @@
                                             <div class="inline-flex items-center justify-end gap-2">
                                                 <a
                                                     href="{{ route('products.edit', $product) }}"
-                                                    class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
+                                                    class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
                                                 >
                                                     Edit
                                                 </a>
-                                                <button
-                                                    type="button"
-                                                    @click="openDeleteModal({
-                                                        name: @js($product->name),
-                                                        code: @js($product->code),
-                                                        hasHistory: {{ $hasHistory ? 'true' : 'false' }},
-                                                        action: @js(route('products.destroy', $product))
-                                                    }, $el)"
-                                                    class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold transition-colors"
-                                                >
-                                                    {{ $hasHistory ? 'Nonaktifkan' : 'Hapus' }}
-                                                </button>
+                                                @if (! $hasHistory || $product->is_active)
+                                                    <button
+                                                        type="button"
+                                                        @click="openDeleteModal({
+                                                            name: @js($product->name),
+                                                            code: @js($product->code),
+                                                            hasHistory: {{ $hasHistory ? 'true' : 'false' }},
+                                                            action: @js(route('products.destroy', $product))
+                                                        }, $el)"
+                                                        class="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold transition-colors"
+                                                    >
+                                                        {{ $hasHistory ? 'Nonaktifkan' : 'Hapus' }}
+                                                    </button>
+                                                @endif
                                             </div>
                                         </td>
                                     @endif
@@ -340,7 +348,7 @@
                     </table>
                 </div>
 
-                {{-- Mobile Cards (< 768px) --}}
+                {{-- Kartu mobile --}}
                 <div class="md:hidden divide-y divide-slate-200">
                     @foreach ($products as $product)
                         @php
@@ -372,11 +380,11 @@
                                 <div>
                                     <p class="text-xs text-slate-600">Harga Jual</p>
                                     <p class="font-bold text-slate-900">
-                                        Rp {{ number_format((float) $product->selling_price, 0, ',', '.') }}
+                                        {{ $formatRupiah($product->selling_price) }}
                                     </p>
                                     @if ($isAdmin)
                                         <p class="text-[11px] text-slate-600">
-                                            Beli: Rp {{ number_format((float) $product->purchase_price, 0, ',', '.') }}
+                                            Beli: {{ $formatRupiah($product->purchase_price) }}
                                         </p>
                                     @endif
                                 </div>
@@ -409,22 +417,24 @@
                                 <div class="flex items-center gap-2 pt-1">
                                     <a
                                         href="{{ route('products.edit', $product) }}"
-                                        class="flex-1 inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
+                                        class="flex-1 inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
                                     >
                                         Edit
                                     </a>
-                                    <button
-                                        type="button"
-                                        @click="openDeleteModal({
-                                            name: @js($product->name),
-                                            code: @js($product->code),
-                                            hasHistory: {{ $hasHistory ? 'true' : 'false' }},
-                                            action: @js(route('products.destroy', $product))
-                                        }, $el)"
-                                        class="flex-1 inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-lg bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold"
-                                    >
-                                        {{ $hasHistory ? 'Nonaktifkan' : 'Hapus' }}
-                                    </button>
+                                    @if (! $hasHistory || $product->is_active)
+                                        <button
+                                            type="button"
+                                            @click="openDeleteModal({
+                                                name: @js($product->name),
+                                                code: @js($product->code),
+                                                hasHistory: {{ $hasHistory ? 'true' : 'false' }},
+                                                action: @js(route('products.destroy', $product))
+                                            }, $el)"
+                                            class="flex-1 inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-xs font-semibold"
+                                        >
+                                            {{ $hasHistory ? 'Nonaktifkan' : 'Hapus' }}
+                                        </button>
+                                    @endif
                                 </div>
                             @endif
                         </article>
@@ -440,7 +450,7 @@
         </section>
 
         @if ($isAdmin)
-            {{-- Delete / Soft-Deactivate Product Modal --}}
+            {{-- Modal hapus atau nonaktifkan produk --}}
             <div
                 x-show="deleteModalOpen"
                 x-cloak
@@ -483,14 +493,14 @@
                             type="button"
                             x-ref="deleteCancelButton"
                             @click="closeDeleteModal()"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold"
                         >
                             Batal
                         </button>
                         <button
                             type="submit"
                             :disabled="deleteSubmitting"
-                            class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold"
+                            class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold"
                         >
                             <span x-text="deleteSubmitting ? 'Memproses...' : (deleteTarget.hasHistory ? 'Ya, Nonaktifkan' : 'Ya, Hapus Permanen')">
                                 Ya, Proses

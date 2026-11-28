@@ -1,6 +1,7 @@
-const STATIC_CACHE = 'sk4mart-static-v4';
+const STATIC_CACHE = 'sk4mart-static-v5';
 const PRECACHE_URLS = [
     '/offline.html',
+    '/manifest.webmanifest',
     '/icons/icon-192.png?v=4',
     '/icons/icon-512.png?v=4',
 ];
@@ -71,7 +72,16 @@ self.addEventListener('fetch', (event) => {
                     }
                     return response;
                 })
-                .catch(() => caches.match(request))
+                .catch(() =>
+                    caches.match(request).then(
+                        (cached) =>
+                            cached ||
+                            new Response('{}', {
+                                status: 503,
+                                headers: { 'Content-Type': 'application/manifest+json; charset=UTF-8' },
+                            })
+                    )
+                )
         );
         return;
     }
@@ -94,11 +104,21 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
+    const offlineFallback = () =>
+        caches.match('/offline.html').then(
+            (cached) =>
+                cached ||
+                new Response('Koneksi terputus dan halaman offline belum tersedia.', {
+                    status: 503,
+                    headers: { 'Content-Type': 'text/plain; charset=UTF-8' },
+                })
+        );
+
     if (isUncachedEndpoint(url.pathname)) {
         event.respondWith(
             fetch(request).catch(() => {
                 if (request.mode === 'navigate') {
-                    return caches.match('/offline.html');
+                    return offlineFallback();
                 }
                 return new Response(
                     JSON.stringify({ message: 'Koneksi jaringan terputus.' }),
@@ -113,8 +133,6 @@ self.addEventListener('fetch', (event) => {
     }
 
     if (request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html')) {
-        event.respondWith(
-            fetch(request).catch(() => caches.match('/offline.html'))
-        );
+        event.respondWith(fetch(request).catch(() => offlineFallback()));
     }
 });

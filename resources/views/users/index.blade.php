@@ -6,7 +6,7 @@
 
 <x-layouts.app title="Manajemen Pengguna">
     <div class="space-y-6">
-        {{-- Header & Summary --}}
+        {{-- Header dan ringkasan --}}
         <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div class="min-w-0">
@@ -19,9 +19,8 @@
                 <div class="flex flex-wrap items-center gap-2.5 shrink-0">
                     <a
                         href="{{ route('users.create') }}"
-                        class="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
+                        class="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-[#0072CE] hover:bg-[#005BA6] text-white text-sm font-semibold transition-colors"
                     >
-                        <x-lucide-plus class="w-4 h-4 shrink-0" aria-hidden="true" />
                         <span>Tambah Pengguna</span>
                     </a>
                 </div>
@@ -54,7 +53,7 @@
             </div>
         @endif
 
-        {{-- Filter Bar --}}
+        {{-- Bagian filter --}}
         <section aria-label="Filter pengguna" class="bg-white border border-slate-200 rounded-2xl p-5">
             <form method="GET" action="{{ route('users.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
                 <div class="min-w-0 lg:col-span-5">
@@ -114,7 +113,7 @@
             </form>
         </section>
 
-        {{-- Users List --}}
+        {{-- Daftar pengguna --}}
         <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
             @if ($users->isEmpty())
                 <div class="p-8 text-center max-w-md mx-auto">

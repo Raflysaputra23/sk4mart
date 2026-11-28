@@ -27,33 +27,46 @@ class StoreSettingController extends Controller
         $setting = StoreSetting::current();
         $data = $request->validated();
 
-        $oldLogo = $setting->logo;
-        $oldQris = $setting->qris_image;
-
         $newLogoPath = null;
         $newQrisPath = null;
 
         try {
-            $nextLogo = $this->resolveUploadedPath(
+            $newLogoPath = $this->storeUploadedFile(
                 $request->file('logo'),
                 'store/logo',
-                $oldLogo,
-                $request->boolean('remove_logo'),
-                $newLogoPath,
                 'Gagal menyimpan logo toko.'
             );
 
-            $nextQris = $this->resolveUploadedPath(
+            $newQrisPath = $this->storeUploadedFile(
                 $request->file('qris_image'),
                 'store/qris',
-                $oldQris,
-                $request->boolean('remove_qris_image'),
-                $newQrisPath,
                 'Gagal menyimpan gambar QRIS.'
             );
 
-            $updated = DB::transaction(function () use ($setting, $request, $data, $nextLogo, $nextQris): StoreSetting {
+            $removeLogo = $request->boolean('remove_logo');
+            $removeQris = $request->boolean('remove_qris_image');
+
+            [$updated, $oldLogo, $oldQris] = DB::transaction(function () use (
+                $setting,
+                $request,
+                $data,
+                $newLogoPath,
+                $newQrisPath,
+                $removeLogo,
+                $removeQris
+            ): array {
                 $locked = StoreSetting::query()->whereKey($setting->id)->lockForUpdate()->firstOrFail();
+
+                $oldLogo = $locked->logo;
+                $oldQris = $locked->qris_image;
+
+                $nextLogo = $newLogoPath !== null
+                    ? $newLogoPath
+                    : ($removeLogo ? null : $oldLogo);
+
+                $nextQris = $newQrisPath !== null
+                    ? $newQrisPath
+                    : ($removeQris ? null : $oldQris);
 
                 $address = isset($data['address']) && $data['address'] !== '' ? (string) $data['address'] : null;
                 $phone = isset($data['phone']) && $data['phone'] !== '' ? (string) $data['phone'] : null;
@@ -81,7 +94,7 @@ class StoreSettingController extends Controller
                     "Memperbarui pengaturan toko {$locked->store_name} (kertas {$locked->receipt_paper_size})."
                 );
 
-                return $locked->fresh() ?? $locked;
+                return [$locked->fresh() ?? $locked, $oldLogo, $oldQris];
             });
         } catch (Throwable $exception) {
             if ($newLogoPath !== null) {
@@ -107,28 +120,17 @@ class StoreSettingController extends Controller
             ->with('success', 'Pengaturan toko dan tampilan struk berhasil disimpan.');
     }
 
-    private function resolveUploadedPath(
-        ?UploadedFile $file,
-        string $directory,
-        ?string $existingPath,
-        bool $shouldRemove,
-        ?string &$newStoredPath,
-        string $errorMessage
-    ): ?string {
-        if ($file !== null) {
-            $putResult = Storage::disk('public')->putFile($directory, $file);
-            if ($putResult === false) {
-                throw new RuntimeException($errorMessage);
-            }
-            $newStoredPath = $putResult;
-
-            return $putResult;
-        }
-
-        if ($shouldRemove) {
+    private function storeUploadedFile(?UploadedFile $file, string $directory, string $errorMessage): ?string
+    {
+        if ($file === null) {
             return null;
         }
 
-        return $existingPath;
+        $putResult = Storage::disk('public')->putFile($directory, $file);
+        if ($putResult === false) {
+            throw new RuntimeException($errorMessage);
+        }
+
+        return $putResult;
     }
 }
